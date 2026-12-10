@@ -365,16 +365,6 @@
         filter: blur(8px);
       }
 
-      /* 隱藏年份數字輸入框原生上下箭頭 */
-      input.year-num-input::-webkit-outer-spin-button,
-      input.year-num-input::-webkit-inner-spin-button {
-        -webkit-appearance: none;
-        margin: 0;
-      }
-      input.year-num-input {
-        -moz-appearance: textfield;
-      }
-
       /* 展開的旅行票券感膠囊按鈕 */
       .travel-pill {
         border-radius: 9999px;
@@ -687,7 +677,7 @@
       <!-- 3. 主要旅程記錄區域（專注於閱讀，零水平捲動） -->
       <main class="flex-1 max-w-7xl mx-auto w-full px-3 sm:px-6 lg:px-8 py-6 sm:py-8 pb-28">
         <!-- 搜尋與閱讀模式控制列 -->
-        <div class="mb-6 space-y-3.5">
+        <div class="mb-6 space-y-4">
           <div class="flex flex-col xl:flex-row xl:items-center gap-3 border-b border-theme pb-4">
             <!-- 搜尋輸入框 -->
             <div class="relative flex-1 min-w-0 w-full" ref="searchContainerRef">
@@ -759,69 +749,54 @@
             </div>
           </div>
 
-          <!-- 分類辨識色標籤（手機自動折行免左右滑動＋精緻彩色邊框） & 年份數字輸入框 -->
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 min-w-0">
-            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0 flex-1 py-0.5">
-              <button
-                v-for="(count, cat) in categories"
-                :key="cat"
-                type="button"
-                @click="selectedCategory = cat"
-                class="shrink-0 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs transition-all whitespace-nowrap flex items-center gap-1 sm:gap-1.5 border-[1.5px]"
-                :style="getCategoryFilterStyle(cat, selectedCategory === cat)"
-              >
-                <span v-if="cat !== '全部'" class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full shrink-0" :style="{ backgroundColor: selectedCategory === cat ? '#212B2C' : getCategoryColor(cat) }"></span>
-                <span class="font-semibold">{{ cat }}</span>
-                <span class="px-1.5 py-0.5 rounded-md text-[10px] leading-none" :class="selectedCategory === cat ? 'bg-black/20 text-[#212B2C] font-bold' : 'bg-black/30 text-slate-200'">{{ count }}</span>
-              </button>
+          <!-- 分類膠囊（圖示＋專屬辨識色邊框，自然折行免左右滑動） & 年份下拉選單 -->
+          <div class="flex flex-col md:flex-row md:items-start justify-between gap-4 min-w-0">
+            <!-- 左側：旅程分類 -->
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between md:justify-start gap-2 mb-2">
+                <span class="text-xs font-semibold text-theme-muted tracking-wide">旅程分類</span>
+                <span class="text-[11px] text-theme-muted/85 bg-black/25 border border-theme px-2 py-0.5 rounded-full">
+                  共 {{ filteredTrips.length }} 篇
+                </span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 min-w-0">
+                <button
+                  v-for="(count, cat) in categories"
+                  :key="cat"
+                  type="button"
+                  @click="selectedCategory = cat"
+                  :title="cat + '（' + count + ' 篇）'"
+                  class="shrink-0 px-3.5 py-1.5 rounded-full text-xs transition-all whitespace-nowrap flex items-center gap-2 border active:scale-95"
+                  :style="getCategoryFilterStyle(cat, selectedCategory === cat)"
+                >
+                  <i
+                    :class="getCategoryIcon(cat)"
+                    class="text-[12px] shrink-0"
+                    :style="{ color: selectedCategory === cat ? '#212B2C' : (cat === '全部' ? 'var(--color-primary)' : getCategoryColor(cat)) }"
+                  ></i>
+                  <span class="font-semibold">{{ cat }}</span>
+                </button>
+              </div>
             </div>
 
-            <!-- 年份數字輸入框（含 - / + 步進控制與清除鍵） -->
-            <div class="flex items-center gap-2 shrink-0 self-start md:self-auto">
-              <div class="inline-flex items-center justify-between bg-theme-card border border-theme focus-within:border-primary-theme rounded-xl px-1.5 py-1 shadow-inner transition-colors min-w-[178px]">
-                <button
-                  type="button"
-                  @click="stepYear(-1)"
-                  class="w-7 h-7 rounded-lg hover:bg-white/10 active:scale-90 text-slate-200 hover:text-white flex items-center justify-center transition-all shrink-0"
-                  title="前一年"
-                  aria-label="前一年"
+            <!-- 右側：旅程年份下拉選單 -->
+            <div class="w-full sm:w-48 md:w-44 shrink-0">
+              <label for="trip-year-select" class="block text-xs font-semibold text-theme-muted tracking-wide mb-2">
+                旅程年份
+              </label>
+              <div class="relative">
+                <select
+                  id="trip-year-select"
+                  v-model="selectedYear"
+                  aria-label="篩選旅程年份"
+                  class="w-full appearance-none bg-theme-card hover:bg-theme-card-hover border border-theme focus:border-primary-theme rounded-xl pl-3.5 pr-9 py-2 text-xs sm:text-sm font-medium text-white outline-none transition-colors cursor-pointer shadow-sm"
                 >
-                  <i class="fas fa-minus text-[11px]"></i>
-                </button>
-
-                <div class="flex items-center justify-center gap-1 px-2 min-w-0">
-                  <input
-                    type="text"
-                    inputmode="numeric"
-                    maxlength="4"
-                    v-model="yearInput"
-                    @input="onYearInput"
-                    placeholder="全部"
-                    aria-label="篩選年份"
-                    class="year-num-input w-[54px] text-center bg-black/30 focus:bg-black/50 border border-transparent focus:border-primary-theme/60 rounded-md px-1 py-0.5 text-xs font-bold text-white placeholder-slate-400 outline-none transition-colors"
-                  />
-                  <span class="text-xs text-theme-muted font-medium select-none">年</span>
-                  <button
-                    v-if="selectedYear !== '全部'"
-                    type="button"
-                    @click="clearYearFilter"
-                    class="w-4 h-4 rounded-full bg-white/10 hover:bg-white/25 text-slate-200 flex items-center justify-center text-[9px] ml-0.5 transition-colors"
-                    title="顯示全部年份"
-                    aria-label="清除年份篩選"
-                  >
-                    <i class="fas fa-times"></i>
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  @click="stepYear(1)"
-                  class="w-7 h-7 rounded-lg hover:bg-white/10 active:scale-90 text-slate-200 hover:text-white flex items-center justify-center transition-all shrink-0"
-                  title="後一年"
-                  aria-label="後一年"
-                >
-                  <i class="fas fa-plus text-[11px]"></i>
-                </button>
+                  <option value="全部" class="bg-[#212B2C] text-white">全部年份</option>
+                  <option v-for="yr in availableYears" :key="yr" :value="yr" class="bg-[#212B2C] text-white">
+                    {{ yr }} 年
+                  </option>
+                </select>
+                <i class="fas fa-chevron-down text-[11px] text-theme-muted absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
               </div>
             </div>
           </div>
@@ -1135,7 +1110,7 @@
 
           <!-- 內容捲動區 -->
           <div class="p-3.5 sm:p-5 overflow-y-auto overflow-x-hidden space-y-4 flex-1">
-            <!-- 1. 緊湊單排 Bento 指標方塊（不佔過大空間） -->
+            <!-- 1. 緊湊單排 Bento 指標方塊 -->
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
               <button
                 type="button"
@@ -1226,7 +1201,7 @@
               </div>
             </div>
 
-            <!-- 3. 互動展開清單區（直接在畫面下方清晰呈現） -->
+            <!-- 3. 互動展開清單區 -->
             <div ref="analyticsListRef" class="bento-card p-3.5 sm:p-4 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-theme">
                 <div class="flex items-center gap-2 min-w-0">
@@ -2000,7 +1975,20 @@
         一般: '#778A96'
       };
 
+      // 各旅遊分類專屬圖示
+      const CATEGORY_ICONS = {
+        全部: 'fas fa-images',
+        一般: 'fas fa-car',
+        露營: 'fas fa-mountain',
+        包棟: 'fas fa-house',
+        出國: 'fas fa-plane-departure',
+        林家族: 'fas fa-users',
+        黃家族: 'fas fa-people-group'
+      };
+
+      const STANDARD_CATS = ['一般', '露營', '包棟', '出國', '林家族', '黃家族'];
       const PLAN_CATS = ['一般', '露營', '包棟', '出國', '林家族', '黃家族'];
+
       const PLAN_TEMPLATES = {
         一般: {
           checks: ['確認交通方式與出發時間', '確認餐廳／景點預約', '查詢天氣與穿著', '備妥證件、現金與行動電源', '通知同行者集合時間地點'],
@@ -2019,40 +2007,13 @@
           fields: ['去程航班', '回程航班', '住宿名稱／地址', '保險單號', '入境表格狀態', '緊急聯絡人']
         },
         林家族: {
-          checks: ['確認家族人數與車輛分配', '確認長輩與孩童需求', '確認餐廳／住宿訂金', '採買伴手禮與點心', '集合時間與群組公告'],
-          fields: ['聯絡窗口', '住宿／餐廳名稱', '總人數', '費用分攤']
+          checks: ['確認家族人數與房型分配', '確認長輩與小孩交通接送', '預訂家族聚餐餐廳', '準備點心飲品與合照腳架', '通知集合時間地點'],
+          fields: ['聚會地點', '聯絡人／電話', '訂房／餐廳編號', '分攤預算']
         },
         黃家族: {
-          checks: ['確認家族人數與車輛分配', '確認長輩與孩童需求', '確認餐廳／住宿訂金', '採買伴手禮與點心', '集合時間與群組公告'],
-          fields: ['聯絡窗口', '住宿／餐廳名稱', '總人數', '費用分攤']
+          checks: ['確認家族人數與房型分配', '確認長輩與小孩交通接送', '預訂家族聚餐餐廳', '準備點心飲品與合照腳架', '通知集合時間地點'],
+          fields: ['聚會地點', '聯絡人／電話', '訂房／餐廳編號', '分攤預算']
         }
-      };
-
-      const uid = () => Math.random().toString(36).slice(2, 9);
-
-      // 預約行程內的周邊景點 / 口袋名單元件（RWD 零溢出）
-      const SpotEditor = {
-        props: ['spot', 'src', 'allowPocket'],
-        emits: ['remove', 'pocket', 'photo'],
-        template: `
-          <div class="rounded-xl bg-black/25 border border-theme p-2.5 flex flex-col sm:flex-row gap-2.5 min-w-0">
-            <div class="w-full sm:w-20 h-24 sm:h-20 shrink-0 rounded-lg overflow-hidden bg-black/40 flex items-center justify-center cursor-pointer border border-theme" @click="$emit('photo')">
-              <img v-if="spot.photo" :src="src" class="w-full h-full object-cover" />
-              <i v-else class="fas fa-image text-slate-500"></i>
-            </div>
-            <div class="flex-1 min-w-0 space-y-1.5">
-              <div class="flex flex-wrap sm:flex-nowrap gap-1.5 items-center">
-                <select v-model="spot.type" class="bg-black/30 border border-theme rounded-lg px-2 py-1 text-xs text-white outline-none shrink-0">
-                  <option>景點</option><option>美食</option><option>咖啡甜點</option><option>住宿</option>
-                </select>
-                <input v-model="spot.name" placeholder="名稱" class="flex-1 min-w-[110px] bg-black/30 border border-theme rounded-lg px-2.5 py-1 text-sm text-white outline-none" />
-                <button v-if="allowPocket" type="button" @click="$emit('pocket')" title="收進口袋名單" class="text-[#EEE2B6] text-xs p-1 shrink-0"><i class="fas fa-bookmark"></i></button>
-                <button type="button" @click="$emit('remove')" class="text-[#EECCD1] text-xs p-1 shrink-0"><i class="fas fa-trash-alt"></i></button>
-              </div>
-              <textarea v-model="spot.note" rows="2" placeholder="介紹、必點、營業時間、心得…" class="w-full bg-black/30 border border-theme rounded-lg px-2.5 py-1 text-xs text-white outline-none resize-none"></textarea>
-              <input v-model="spot.url" placeholder="Google Maps／文章連結" class="w-full bg-black/30 border border-theme rounded-lg px-2.5 py-1 text-xs text-[#9EB5C3] outline-none" />
-            </div>
-          </div>`
       };
 
       const DEFAULT_SAMPLE_TRIPS = [
@@ -2122,8 +2083,10 @@
         }
       ];
 
-      // 動態產生 512x512 高解析 PNG 圖示與 PWA Manifest（支援 iOS Safari 與 Android Chrome 安裝）
-      function initPwaAssets() {
+      const uid = () => Math.random().toString(36).slice(2, 9);
+
+      // 產生 512x512 高解析 PNG 圖示供 iOS/Android PWA 安裝使用
+      function setupDynamicPwaAssets() {
         try {
           const canvas = document.createElement('canvas');
           canvas.width = 512;
@@ -2131,110 +2094,156 @@
           const ctx = canvas.getContext('2d');
           if (!ctx) return;
 
-          const bg = ctx.createLinearGradient(0, 0, 512, 512);
-          bg.addColorStop(0, '#212B2C');
-          bg.addColorStop(0.55, '#355F63');
-          bg.addColorStop(1, '#334057');
-          ctx.fillStyle = bg;
-          if (ctx.roundRect) {
-            ctx.beginPath();
-            ctx.roundRect(12, 12, 488, 488, 110);
-            ctx.fill();
-          } else {
-            ctx.fillRect(12, 12, 488, 488);
-          }
+          const grad = ctx.createLinearGradient(0, 0, 512, 512);
+          grad.addColorStop(0, '#212B2C');
+          grad.addColorStop(0.55, '#355F63');
+          grad.addColorStop(1, '#334057');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 512, 512);
 
-          const holo = ctx.createLinearGradient(0, 0, 512, 512);
-          holo.addColorStop(0, '#38BDF8');
-          holo.addColorStop(0.35, '#A855F7');
-          holo.addColorStop(0.7, '#EC4899');
-          holo.addColorStop(1, '#FDE047');
-          ctx.strokeStyle = holo;
-          ctx.lineWidth = 10;
+          // 遠山剪影
+          ctx.fillStyle = 'rgba(33, 43, 44, 0.58)';
           ctx.beginPath();
-          ctx.arc(256, 242, 134, 0, Math.PI * 2);
-          ctx.stroke();
-
-          ctx.fillStyle = '#F3DBDF';
-          ctx.beginPath();
-          ctx.moveTo(330, 168);
-          ctx.lineTo(276, 260);
-          ctx.lineTo(238, 222);
+          ctx.moveTo(0, 380);
+          ctx.lineTo(155, 240);
+          ctx.lineTo(252, 325);
+          ctx.lineTo(355, 220);
+          ctx.lineTo(512, 380);
+          ctx.lineTo(512, 512);
+          ctx.lineTo(0, 512);
           ctx.closePath();
           ctx.fill();
+
+          // 全息羅盤光環
+          const ringGrad = ctx.createLinearGradient(110, 110, 400, 390);
+          ringGrad.addColorStop(0, '#F3DBDF');
+          ringGrad.addColorStop(0.35, '#EEE2B6');
+          ringGrad.addColorStop(0.7, '#9EB5C3');
+          ringGrad.addColorStop(1, '#C5C3DF');
+          ctx.strokeStyle = ringGrad;
+          ctx.lineWidth = 14;
+          ctx.beginPath();
+          ctx.arc(256, 240, 134, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // 羅盤指針（東北）
+          ctx.fillStyle = '#F3DBDF';
+          ctx.beginPath();
+          ctx.moveTo(328, 168);
+          ctx.lineTo(276, 258);
+          ctx.lineTo(238, 220);
+          ctx.closePath();
+          ctx.fill();
+
+          // 羅盤指針（西南）
+          ctx.fillStyle = '#EEE2B6';
+          ctx.beginPath();
+          ctx.moveTo(184, 312);
+          ctx.lineTo(238, 220);
+          ctx.lineTo(276, 258);
+          ctx.closePath();
+          ctx.fill();
+
+          // 中心軸
+          ctx.fillStyle = '#212B2C';
+          ctx.strokeStyle = '#F3DBDF';
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.arc(256, 240, 22, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
 
           ctx.fillStyle = '#EEE2B6';
           ctx.beginPath();
-          ctx.moveTo(182, 316);
-          ctx.lineTo(238, 222);
-          ctx.lineTo(276, 260);
-          ctx.closePath();
+          ctx.arc(256, 240, 8, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.fillStyle = '#212B2C';
-          ctx.strokeStyle = '#F3DBDF';
-          ctx.lineWidth = 5;
-          ctx.beginPath();
-          ctx.arc(256, 242, 20, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
+          const pngDataUrl = canvas.toDataURL('image/png');
+          const appleLink = document.getElementById('dynamic-apple-icon');
+          if (appleLink) appleLink.href = pngDataUrl;
 
-          const pngUrl = canvas.toDataURL('image/png');
-          const appleIcon = document.getElementById('dynamic-apple-icon');
-          if (appleIcon) appleIcon.href = pngUrl;
-
-          const manifestObj = {
-            name: '旅の記錄・旅行回憶與預約行程',
+          const manifest = {
+            name: '旅の記錄 - 旅行回憶與預約行程',
             short_name: '旅の記錄',
-            start_url: './',
+            description: '珍藏每一段旅程的溫度與足跡',
+            start_url: window.location.href.split('#')[0],
             display: 'standalone',
             background_color: '#182122',
             theme_color: '#212B2C',
             icons: [
-              { src: pngUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+              { src: pngDataUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
               { src: './app-icon.svg', sizes: 'any', type: 'image/svg+xml' }
             ]
           };
-          const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+          const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+          const manifestUrl = URL.createObjectURL(blob);
           const manifestEl = document.getElementById('dynamic-manifest');
-          if (manifestEl) manifestEl.href = URL.createObjectURL(blob);
+          if (manifestEl) manifestEl.href = manifestUrl;
         } catch (e) {}
       }
+
+      const SpotEditor = {
+        props: ['spot', 'src', 'allowPocket'],
+        emits: ['remove', 'pocket', 'photo'],
+        template: `
+          <div class="rounded-xl bg-black/25 border border-theme p-2.5 flex flex-col sm:flex-row gap-2.5 min-w-0">
+            <div class="w-full sm:w-20 h-28 sm:h-20 shrink-0 rounded-lg overflow-hidden bg-black/40 flex items-center justify-center cursor-pointer border border-theme" @click="$emit('photo')">
+              <img v-if="spot.photo" :src="src" class="w-full h-full object-cover" />
+              <i v-else class="fas fa-image text-slate-500"></i>
+            </div>
+            <div class="flex-1 min-w-0 space-y-1.5">
+              <div class="flex flex-wrap sm:flex-nowrap gap-1.5 items-center">
+                <select v-model="spot.type" class="bg-black/30 border border-theme rounded-lg px-2 py-1 text-xs text-white outline-none shrink-0">
+                  <option>景點</option><option>美食</option><option>咖啡甜點</option><option>住宿</option>
+                </select>
+                <input v-model="spot.name" placeholder="名稱" class="flex-1 min-w-[120px] bg-black/30 border border-theme rounded-lg px-2.5 py-1 text-sm text-white outline-none" />
+                <button v-if="allowPocket" type="button" @click="$emit('pocket')" title="收進口袋名單" class="text-[#EEE2B6] text-xs p-1.5 shrink-0"><i class="fas fa-bookmark"></i></button>
+                <button type="button" @click="$emit('remove')" class="text-[#EECCD1] text-xs p-1.5 shrink-0"><i class="fas fa-trash-alt"></i></button>
+              </div>
+              <textarea v-model="spot.note" rows="2" placeholder="介紹、必點、營業時間、心得…" class="w-full bg-black/30 border border-theme rounded-lg px-2.5 py-1.5 text-xs text-white outline-none resize-none"></textarea>
+              <input v-model="spot.url" placeholder="Google Maps／文章連結" class="w-full bg-black/30 border border-theme rounded-lg px-2.5 py-1 text-xs text-[#9EB5C3] outline-none" />
+            </div>
+          </div>`
+      };
 
       createApp({
         components: { SpotEditor },
         setup() {
-          // ===== Toast & Confirm 系統 =====
+          // ===== Toast 與確認對話框 =====
           const toasts = ref([]);
           const notify = (msg, type = 'success') => {
-            const id = Date.now() + Math.random();
-            toasts.value.push({ id, msg, type });
+            const id = uid();
+            toasts.value.push({ id, msg: String(msg || ''), type });
             setTimeout(() => {
               toasts.value = toasts.value.filter((t) => t.id !== id);
             }, 3400);
           };
 
-          const confirmState = ref({ show: false, title: '', message: '', confirmText: '確定', cancelText: '取消', danger: false, resolver: null });
-          const askConfirm = (opts) =>
-            new Promise((resolve) => {
+          const confirmState = ref({ show: false, title: '', message: '', danger: false, confirmText: '確定', cancelText: '取消' });
+          let confirmResolver = null;
+          const askConfirm = (title, message, options = {}) => {
+            return new Promise((resolve) => {
+              confirmResolver = resolve;
               confirmState.value = {
                 show: true,
-                title: opts.title || '確認操作',
-                message: opts.message || '',
-                confirmText: opts.confirmText || '確定',
-                cancelText: opts.cancelText || '取消',
-                danger: Boolean(opts.danger),
-                resolver: resolve
+                title,
+                message,
+                danger: Boolean(options.danger),
+                confirmText: options.confirmText || '確定',
+                cancelText: options.cancelText || '取消'
               };
             });
-          const resolveConfirm = (val) => {
-            const r = confirmState.value.resolver;
+          };
+          const resolveConfirm = (result) => {
             confirmState.value.show = false;
-            confirmState.value.resolver = null;
-            if (r) r(val);
+            if (confirmResolver) {
+              const fn = confirmResolver;
+              confirmResolver = null;
+              fn(result);
+            }
           };
 
-          // ===== 主題、字型與瀏覽模式設定 =====
+          // ===== 主題、字體、字級、瀏覽模式與懸浮鈕 =====
           const themes = themeData;
           const savedThemeKey = localStorage.getItem('tripTheme');
           const currentTheme = ref(themes[savedThemeKey] ? savedThemeKey : 'calm_sakura');
@@ -2245,6 +2254,7 @@
           const validViewModes = ['article', 'grid', 'timeline', 'list'];
           const savedViewMode = localStorage.getItem('tripViewMode');
           const viewMode = ref(validViewModes.includes(savedViewMode) ? savedViewMode : 'grid');
+
           const showThemeModal = ref(false);
           const fabOpen = ref(false);
 
@@ -2253,14 +2263,16 @@
             currentTheme.value = key;
             localStorage.setItem('tripTheme', key);
             applyThemeVars(themes[key]);
+            if (showAnalyticsModal.value) setTimeout(renderCharts, 150);
+            if (mapInstance) setTimeout(plotFootprints, 250);
             notify('已套用「' + themes[key].name + '」');
-            if (showAnalyticsModal.value) setTimeout(renderCharts, 180);
           };
 
           const setFontStyle = (style) => {
             fontStyle.value = style;
             localStorage.setItem('tripFontStyle', style);
-            document.body.classList.toggle('font-sans-mode', style === 'sans');
+            if (style === 'sans') document.body.classList.add('font-sans-mode');
+            else document.body.classList.remove('font-sans-mode');
           };
 
           const setFontSize = (size) => {
@@ -2274,11 +2286,14 @@
             if (!validViewModes.includes(mode)) return;
             viewMode.value = mode;
             localStorage.setItem('tripViewMode', mode);
-            nextTick(() => window.lucide && lucide.createIcons());
+            nextTick(() => {
+              if (window.lucide) lucide.createIcons();
+            });
           };
 
-          // ===== 分類辨識色工具 =====
+          // ===== 分類辨識色與圖示工具 =====
           const getCategoryColor = (cat) => CATEGORY_COLORS[cat] || '#9EB5C3';
+          const getCategoryIcon = (cat) => CATEGORY_ICONS[cat] || 'fas fa-tag';
           const getCategoryBadgeStyle = (cat) => {
             const c = getCategoryColor(cat);
             return { backgroundColor: c, color: '#212B2C' };
@@ -2290,10 +2305,10 @@
                     backgroundColor: 'var(--color-primary)',
                     color: 'var(--color-primary-text)',
                     borderColor: 'var(--color-primary)',
-                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.28)'
+                    boxShadow: '0 4px 14px rgba(0, 0, 0, 0.32)'
                   }
                 : {
-                    backgroundColor: 'rgba(0, 0, 0, 0.22)',
+                    backgroundColor: 'rgba(255, 255, 255, 0.04)',
                     color: 'var(--color-textmain)',
                     borderColor: 'var(--color-borderline)'
                   };
@@ -2304,71 +2319,105 @@
                   backgroundColor: c,
                   color: '#212B2C',
                   borderColor: c,
-                  boxShadow: '0 0 0 1px ' + c + ', 0 4px 12px rgba(0, 0, 0, 0.3)'
+                  boxShadow: '0 4px 14px rgba(0, 0, 0, 0.32)'
                 }
               : {
-                  backgroundColor: c + '14',
+                  backgroundColor: 'rgba(255, 255, 255, 0.03)',
                   color: 'var(--color-textmain)',
-                  borderColor: c + '88'
+                  borderColor: c + '66'
                 };
           };
 
-          // ===== 雲端 API 與 PWA 安裝 =====
-          const storedUrl = localStorage.getItem('tripCloudApiUrl');
-          const cloudApiUrl = ref(storedUrl !== null ? storedUrl : DEFAULT_CLOUD_API_URL);
-          const cloudApiInput = ref(cloudApiUrl.value);
-          const isGasIframe = typeof google !== 'undefined' && google.script && google.script.run;
-          const isCloudConnected = computed(() => Boolean(isGasIframe || /^https:\/\/script\.google\.com\/macros\/s\//i.test(String(cloudApiUrl.value || '').trim())));
-          const deferredInstallPrompt = ref(null);
-
-          const triggerPwaInstall = async () => {
-            if (!deferredInstallPrompt.value) return;
-            deferredInstallPrompt.value.prompt();
-            await deferredInstallPrompt.value.userChoice;
-            deferredInstallPrompt.value = null;
+          // ===== 日期格式化與新到舊排序工具 =====
+          const formatDate = (dateInput) => {
+            if (!dateInput) return '';
+            if (typeof dateInput === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateInput.trim())) {
+              return dateInput.trim();
+            }
+            try {
+              const d = new Date(dateInput);
+              if (isNaN(d.getTime())) return String(dateInput).substring(0, 10);
+              const yyyy = d.getFullYear();
+              const mm = String(d.getMonth() + 1).padStart(2, '0');
+              const dd = String(d.getDate()).padStart(2, '0');
+              return yyyy + '-' + mm + '-' + dd;
+            } catch (e) {
+              return String(dateInput).substring(0, 10);
+            }
           };
 
-          const callBackend = async (action, payload = null) => {
-            if (isGasIframe) {
+          const compareDateDesc = (a, b) => {
+            const da = formatDate(a && a.startDate) || '0000-00-00';
+            const db = formatDate(b && b.startDate) || '0000-00-00';
+            if (db !== da) return db.localeCompare(da);
+            return String((b && b.id) || '').localeCompare(String((a && a.id) || ''));
+          };
+
+          // ===== 雲端 API 與 PWA 安裝 =====
+          const storedCloudUrl = localStorage.getItem('tripCloudApiUrl');
+          const cloudApiUrl = ref(storedCloudUrl !== null ? storedCloudUrl : DEFAULT_CLOUD_API_URL);
+          const cloudApiInput = ref(cloudApiUrl.value);
+          const hasGasRuntime = () => typeof google !== 'undefined' && google.script && google.script.run;
+          const isCloudConnected = ref(false);
+          const deferredInstallPrompt = ref(null);
+
+          const callBackend = async (action, payload) => {
+            // 1. 若於 Apps Script 內嵌環境直接呼叫 google.script.run
+            if (hasGasRuntime()) {
               return new Promise((resolve, reject) => {
                 const runner = google.script.run
                   .withSuccessHandler((resStr) => {
-                    try { resolve(JSON.parse(resStr)); }
-                    catch (e) { resolve({ error: '伺服器回傳格式錯誤' }); }
+                    try {
+                      resolve(typeof resStr === 'string' ? JSON.parse(resStr) : resStr);
+                    } catch (e) {
+                      reject(new Error('伺服器回傳格式錯誤'));
+                    }
                   })
-                  .withFailureHandler((err) => reject(err));
-                if (payload === null || payload === undefined) runner[action]();
+                  .withFailureHandler((err) => reject(new Error(err && err.message ? err.message : String(err))));
+
+                if (typeof runner[action] !== 'function') {
+                  reject(new Error('後端尚未提供函式：' + action));
+                  return;
+                }
+                if (payload === undefined) runner[action]();
                 else runner[action](typeof payload === 'string' ? payload : JSON.stringify(payload));
               });
             }
+
+            // 2. 若於 GitHub + Vercel 託管，透過 Apps Script Web App doPost 呼叫（text/plain 避免 CORS preflight）
             const url = String(cloudApiUrl.value || '').trim();
-            if (url && /^https:\/\/script\.google\.com\/macros\/s\//i.test(url)) {
-              const resp = await fetch(url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify({ action, payload }),
-                redirect: 'follow'
-              });
-              const text = await resp.text();
-              try {
-                return JSON.parse(text);
-              } catch (e) {
-                throw new Error('雲端 API 回傳異常，請確認 Apps Script 已重新部署為新版本且存取權設為「所有人」。');
-              }
-            }
-            return null;
+            if (!url) throw new Error('LOCAL_MODE');
+            const response = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action, payload }),
+              redirect: 'follow'
+            });
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            const text = await response.text();
+            return JSON.parse(text);
+          };
+
+          const saveCloudApiUrl = () => {
+            const clean = String(cloudApiInput.value || '').trim();
+            cloudApiUrl.value = clean;
+            localStorage.setItem('tripCloudApiUrl', clean);
+            notify(clean ? '已儲存雲端網址，正在重新同步...' : '已切換為本機模式');
+            loadAllData();
           };
 
           const resetDefaultCloudUrl = () => {
             cloudApiInput.value = DEFAULT_CLOUD_API_URL;
+            saveCloudApiUrl();
           };
 
-          const saveCloudApiUrl = () => {
-            cloudApiUrl.value = String(cloudApiInput.value || '').trim();
-            localStorage.setItem('tripCloudApiUrl', cloudApiUrl.value);
-            notify(cloudApiUrl.value ? '已更新雲端網址，重新同步中...' : '已切換為本機模式');
-            loadData();
-            loadPlans();
+          const triggerPwaInstall = async () => {
+            if (!deferredInstallPrompt.value) return;
+            deferredInstallPrompt.value.prompt();
+            try {
+              await deferredInstallPrompt.value.userChoice;
+            } catch (e) {}
+            deferredInstallPrompt.value = null;
           };
 
           // ===== 核心資料狀態 =====
@@ -2383,147 +2432,130 @@
           const searchContainerRef = ref(null);
           const selectedCategory = ref('全部');
           const selectedYear = ref('全部');
-          const yearInput = ref('');
-
-          const onYearInput = () => {
-            const digits = String(yearInput.value || '').replace(/\D/g, '').slice(0, 4);
-            yearInput.value = digits;
-            selectedYear.value = digits ? digits : '全部';
-          };
-
-          const stepYear = (delta) => {
-            let currentNum = parseInt(yearInput.value, 10);
-            if (isNaN(currentNum)) {
-              const latest = availableYears.value.length ? parseInt(availableYears.value[0], 10) : new Date().getFullYear();
-              currentNum = isNaN(latest) ? new Date().getFullYear() : latest;
-            } else {
-              currentNum = Math.min(2100, Math.max(1900, currentNum + delta));
-            }
-            yearInput.value = String(currentNum);
-            selectedYear.value = String(currentNum);
-          };
-
-          const clearYearFilter = () => {
-            yearInput.value = '';
-            selectedYear.value = '全部';
-          };
 
           const showDetailModal = ref(false);
           const currentTrip = ref({});
           const showEditModal = ref(false);
           const form = ref({});
 
-          // 日期格式化與「最新日期在最上方」統一排序函式
-          const formatDate = (dateInput) => {
-            if (!dateInput) return '';
-            if (typeof dateInput === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateInput)) return dateInput;
-            try {
-              const d = new Date(dateInput);
-              if (isNaN(d.getTime())) return String(dateInput).substring(0, 10);
-              return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-            } catch (e) {
-              return String(dateInput).substring(0, 10);
-            }
-          };
-
-          const compareByNewestDate = (a, b) => {
-            const da = formatDate(a && a.startDate) || '0000-00-00';
-            const db = formatDate(b && b.startDate) || '0000-00-00';
-            if (db !== da) return db.localeCompare(da);
-            return String((b && b.id) || '').localeCompare(String((a && a.id) || ''));
-          };
-
-          // ===== 首頁輪播（同步依最新日期排序） =====
+          // ===== 輪播控制 =====
           const carouselLimit = ref(Number(localStorage.getItem('tripCarouselLimit')) || 6);
           const currentSlide = ref(0);
           const isPlaying = ref(true);
           const isHovered = ref(false);
           let carouselInterval = null;
 
-          const carouselTrips = computed(() => {
-            return [...trips.value]
-              .filter((t) => Boolean(t.photo))
-              .sort(compareByNewestDate)
-              .slice(0, carouselLimit.value);
-          });
+          const sortedTrips = computed(() => [...trips.value].sort(compareDateDesc));
 
-          watch(carouselTrips, (list) => {
-            if (currentSlide.value >= list.length) currentSlide.value = 0;
+          const carouselTrips = computed(() => {
+            return sortedTrips.value.filter((t) => Boolean(t.photo)).slice(0, Number(carouselLimit.value) || 6);
           });
 
           const saveCarouselLimit = () => {
-            localStorage.setItem('tripCarouselLimit', carouselLimit.value);
+            localStorage.setItem('tripCarouselLimit', String(carouselLimit.value));
             if (currentSlide.value >= carouselTrips.value.length) currentSlide.value = 0;
           };
 
           const nextSlide = () => {
-            if (carouselTrips.value.length > 0) currentSlide.value = (currentSlide.value + 1) % carouselTrips.value.length;
+            if (carouselTrips.value.length > 0) {
+              currentSlide.value = (currentSlide.value + 1) % carouselTrips.value.length;
+            }
           };
+
           const prevSlide = () => {
-            if (carouselTrips.value.length > 0) currentSlide.value = (currentSlide.value - 1 + carouselTrips.value.length) % carouselTrips.value.length;
+            if (carouselTrips.value.length > 0) {
+              currentSlide.value = (currentSlide.value - 1 + carouselTrips.value.length) % carouselTrips.value.length;
+            }
           };
-          const toggleCarousel = () => { isPlaying.value = !isPlaying.value; };
+
+          const toggleCarousel = () => {
+            isPlaying.value = !isPlaying.value;
+          };
+
           const startAutoCarousel = () => {
             if (carouselInterval) clearInterval(carouselInterval);
             carouselInterval = setInterval(() => {
-              if (isPlaying.value && !isHovered.value && carouselTrips.value.length > 1) nextSlide();
-            }, 5000);
+              if (isPlaying.value && !isHovered.value && carouselTrips.value.length > 1) {
+                nextSlide();
+              }
+            }, 5200);
           };
 
-          // ===== 統計與篩選 =====
-          const uniqueLocationsCount = computed(() => new Set(trips.value.map((t) => t.location).filter(Boolean)).size);
+          // ===== 分類、年份、篩選與時光軸 =====
+          const uniqueLocationsCount = computed(() => {
+            return new Set(trips.value.map((t) => String(t.location || '').trim()).filter(Boolean)).size;
+          });
 
           const categories = computed(() => {
             const counts = { 全部: trips.value.length };
+            STANDARD_CATS.forEach((c) => {
+              counts[c] = 0;
+            });
             trips.value.forEach((t) => {
-              const c = t.category || '一般';
-              counts[c] = (counts[c] || 0) + 1;
+              const cat = String(t.category || '一般').trim() || '一般';
+              counts[cat] = (counts[cat] || 0) + 1;
             });
             return counts;
           });
 
           const availableYears = computed(() => {
-            const years = new Set(trips.value.map((t) => {
-              const f = formatDate(t.startDate);
-              return f ? f.substring(0, 4) : '';
-            }));
-            return Array.from(years).filter(Boolean).sort((a, b) => b.localeCompare(a));
+            const years = new Set(
+              trips.value
+                .map((t) => {
+                  const f = formatDate(t.startDate);
+                  return f && /^\d{4}/.test(f) ? f.substring(0, 4) : '';
+                })
+                .filter(Boolean)
+            );
+            return Array.from(years).sort((a, b) => b.localeCompare(a));
           });
 
           const topCategoryName = computed(() => {
+            const map = {};
+            trips.value.forEach((t) => {
+              const c = String(t.category || '一般').trim() || '一般';
+              map[c] = (map[c] || 0) + 1;
+            });
             let best = '';
             let max = 0;
-            Object.entries(categories.value).forEach(([cat, count]) => {
-              if (cat !== '全部' && count > max) { max = count; best = cat; }
+            Object.keys(map).forEach((k) => {
+              if (map[k] > max) {
+                max = map[k];
+                best = k;
+              }
             });
             return best;
           });
 
           const autocompleteSuggestions = computed(() => {
             const q = searchQuery.value.trim().toLowerCase();
-            const list = [];
+            const suggestions = [];
             const seen = new Set();
-            trips.value.forEach((t) => {
-              if (t.location && (!q || t.location.toLowerCase().includes(q)) && !seen.has(t.location)) {
-                seen.add(t.location);
-                list.push({ text: t.location, type: '地點', icon: 'fas fa-map-marker-alt' });
+
+            sortedTrips.value.forEach((t) => {
+              if (t.location && (!q || t.location.toLowerCase().includes(q)) && !seen.has('loc:' + t.location)) {
+                seen.add('loc:' + t.location);
+                suggestions.push({ text: t.location, type: '地點', icon: 'fas fa-map-marker-alt' });
               }
             });
+
             Object.keys(categories.value).forEach((cat) => {
-              if (cat !== '全部' && (!q || cat.toLowerCase().includes(q)) && !seen.has(cat)) {
-                seen.add(cat);
-                list.push({ text: cat, type: '分類', icon: 'fas fa-tag' });
+              if (cat !== '全部' && (!q || cat.toLowerCase().includes(q)) && !seen.has('cat:' + cat)) {
+                seen.add('cat:' + cat);
+                suggestions.push({ text: cat, type: '分類', icon: 'fas fa-tag' });
               }
             });
+
             if (q) {
-              trips.value.forEach((t) => {
-                if (t.name && t.name.toLowerCase().includes(q) && !seen.has(t.name)) {
-                  seen.add(t.name);
-                  list.push({ text: t.name, type: '日記', icon: 'fas fa-book-open' });
+              sortedTrips.value.forEach((t) => {
+                if ((t.name || '').toLowerCase().includes(q) && !seen.has('name:' + t.name)) {
+                  seen.add('name:' + t.name);
+                  suggestions.push({ text: t.name, type: '日記', icon: 'fas fa-book-open' });
                 }
               });
             }
-            return list.slice(0, 6);
+
+            return suggestions.slice(0, 6);
           });
 
           const applySuggestion = (item) => {
@@ -2531,179 +2563,35 @@
             isSearchFocused.value = false;
           };
 
-          // 嚴格依最新日期排最上面
           const filteredTrips = computed(() => {
-            let res = [...trips.value];
-            if (selectedCategory.value !== '全部') res = res.filter((t) => (t.category || '一般') === selectedCategory.value);
-            if (selectedYear.value !== '全部') res = res.filter((t) => formatDate(t.startDate).startsWith(selectedYear.value));
-            if (searchQuery.value) {
-              const q = searchQuery.value.toLowerCase().trim();
-              res = res.filter((t) => ((t.name || '') + (t.location || '') + (t.category || '') + (t.desc || '')).toLowerCase().includes(q));
+            let res = sortedTrips.value;
+            if (selectedCategory.value !== '全部') {
+              res = res.filter((t) => (String(t.category || '一般').trim() || '一般') === selectedCategory.value);
             }
-            return res.sort(compareByNewestDate);
+            if (selectedYear.value !== '全部') {
+              res = res.filter((t) => formatDate(t.startDate).startsWith(selectedYear.value));
+            }
+            if (searchQuery.value.trim()) {
+              const q = searchQuery.value.toLowerCase().trim();
+              res = res.filter((t) =>
+                ((t.name || '') + ' ' + (t.location || '') + ' ' + (t.category || '') + ' ' + (t.desc || '')).toLowerCase().includes(q)
+              );
+            }
+            return res;
           });
 
           const timelineGroups = computed(() => {
             const groups = new Map();
             filteredTrips.value.forEach((trip) => {
               const date = formatDate(trip.startDate);
-              const year = date ? date.slice(0, 4) : '未分類';
+              const year = date && /^\d{4}/.test(date) ? date.slice(0, 4) : '未分類';
               if (!groups.has(year)) groups.set(year, []);
               groups.get(year).push(trip);
             });
             return Array.from(groups, ([year, items]) => ({ year, items }));
           });
 
-          // ===== 足跡數據 Bento 儀表板 & 互動鑽取清單 =====
-          const showAnalyticsModal = ref(false);
-          const analyticsListRef = ref(null);
-          const analyticsDrill = ref({ type: 'trips', value: null });
-          let pieChartInstance = null;
-          let barChartInstance = null;
-
-          const openAnalytics = (defaultType = 'trips') => {
-            analyticsDrill.value = { type: defaultType, value: null };
-            showAnalyticsModal.value = true;
-            nextTick(() => renderCharts());
-          };
-
-          const selectAnalyticsDrill = (type, value = null) => {
-            analyticsDrill.value = { type, value };
-            nextTick(() => {
-              if (analyticsListRef.value) analyticsListRef.value.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            });
-          };
-
-          const locationSummaryList = computed(() => {
-            const map = {};
-            trips.value.forEach((t) => {
-              if (t.location) map[t.location] = (map[t.location] || 0) + 1;
-            });
-            return Object.entries(map)
-              .map(([name, count]) => ({ name, count }))
-              .sort((a, b) => b.count - a.count);
-          });
-
-          const analyticsDrillTitle = computed(() => {
-            const { type, value } = analyticsDrill.value;
-            if (type === 'plans') return '預約行程清單';
-            if (type === 'category') return value ? '主題「' + value + '」旅程清單' : '所有主題旅程';
-            if (type === 'years') return value ? value + ' 年旅程足跡' : '歷年旅程清單';
-            if (type === 'locations') return value ? '地點「' + value + '」旅程清單' : '所有地點旅程';
-            return '所有典藏回憶清單';
-          });
-
-          const analyticsDrillItems = computed(() => {
-            const { type, value } = analyticsDrill.value;
-            if (type === 'plans') return sortedPlans.value;
-            let list = [...trips.value];
-            if (type === 'category' && value) list = list.filter((t) => (t.category || '一般') === value);
-            if (type === 'years' && value) list = list.filter((t) => formatDate(t.startDate).startsWith(value));
-            if (type === 'locations' && value) list = list.filter((t) => t.location === value);
-            return list.sort(compareByNewestDate);
-          });
-
-          const openDrillItem = (item) => {
-            if (analyticsDrill.value.type === 'plans') {
-              showAnalyticsModal.value = false;
-              openPlanModal();
-              openPlanEditor(item);
-            } else {
-              viewDetail(item);
-            }
-          };
-
-          const renderCharts = () => {
-            nextTick(() => {
-              const pieCanvas = document.getElementById('categoryPieChart');
-              const barCanvas = document.getElementById('yearlyBarChart');
-              if (!pieCanvas || !barCanvas || typeof Chart === 'undefined') return;
-
-              const tCfg = themes[currentTheme.value] || themes.calm_sakura;
-              const catCounts = {};
-              trips.value.forEach((t) => {
-                const c = t.category || '一般';
-                catCounts[c] = (catCounts[c] || 0) + 1;
-              });
-              const pieLabels = Object.keys(catCounts);
-              const pieData = Object.values(catCounts);
-              const pieColors = pieLabels.map((lbl, idx) => CATEGORY_COLORS[lbl] || tCfg.chartColors[idx % tCfg.chartColors.length]);
-
-              if (pieChartInstance) pieChartInstance.destroy();
-              pieChartInstance = new Chart(pieCanvas, {
-                type: 'doughnut',
-                data: {
-                  labels: pieLabels,
-                  datasets: [{
-                    data: pieData,
-                    backgroundColor: pieColors,
-                    borderWidth: 2,
-                    borderColor: tCfg.card,
-                    hoverOffset: 6
-                  }]
-                },
-                options: {
-                  responsive: true,
-                  maintainAspectRatio: false,
-                  onClick: (evt, elems) => {
-                    if (elems && elems.length > 0) {
-                      const cat = pieLabels[elems[0].index];
-                      selectAnalyticsDrill('category', cat);
-                    }
-                  },
-                  plugins: {
-                    legend: { position: 'right', labels: { color: tCfg.textMuted, font: { size: 11 }, boxWidth: 10, padding: 8 } },
-                    tooltip: { backgroundColor: 'rgba(24, 33, 34, 0.95)', titleColor: '#fff', bodyColor: '#e2e8f0', borderColor: tCfg.border, borderWidth: 1 }
-                  },
-                  cutout: '62%'
-                }
-              });
-
-              const yearCounts = {};
-              trips.value.forEach((t) => {
-                const yr = formatDate(t.startDate).substring(0, 4);
-                if (yr) yearCounts[yr] = (yearCounts[yr] || 0) + 1;
-              });
-              const sortedYears = Object.keys(yearCounts).sort();
-              const barData = sortedYears.map((y) => yearCounts[y]);
-
-              if (barChartInstance) barChartInstance.destroy();
-              barChartInstance = new Chart(barCanvas, {
-                type: 'bar',
-                data: {
-                  labels: sortedYears,
-                  datasets: [{
-                    label: '旅程數',
-                    data: barData,
-                    backgroundColor: tCfg.primary,
-                    hoverBackgroundColor: tCfg.secondary,
-                    borderRadius: 8,
-                    maxBarThickness: 28
-                  }]
-                },
-                options: {
-                  responsive: true,
-                  maintainAspectRatio: false,
-                  onClick: (evt, elems) => {
-                    if (elems && elems.length > 0) {
-                      const yr = sortedYears[elems[0].index];
-                      selectAnalyticsDrill('years', yr);
-                    }
-                  },
-                  plugins: {
-                    legend: { display: false },
-                    tooltip: { backgroundColor: 'rgba(24, 33, 34, 0.95)', titleColor: '#fff', bodyColor: '#e2e8f0', borderColor: tCfg.border, borderWidth: 1 }
-                  },
-                  scales: {
-                    x: { grid: { display: false }, ticks: { color: tCfg.textMuted, font: { size: 11 } } },
-                    y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.07)' }, ticks: { color: tCfg.textMuted, font: { size: 11 }, stepSize: 1 } }
-                  }
-                }
-              });
-            });
-          };
-
-          // ===== 圖片網址解析與上傳 =====
+          // ===== 圖片處理與 Drive 多重來源容錯 =====
           const getPhotoStyle = (trip) => ({
             objectPosition: (trip.photoPosX ?? 50) + '% ' + (trip.photoPosY ?? 50) + '%',
             transform: 'scale(' + (trip.photoZoom ?? 1) + ')'
@@ -2714,14 +2602,17 @@
             if (!raw) return [];
             if (/^data:image\//i.test(raw)) return [raw];
             const idMatch = raw.match(/(?:\/file\/d\/|\/d\/|[?&]id=)([a-zA-Z0-9_-]{20,})/);
-            const driveId = idMatch && /drive\.google\.com/i.test(raw) ? idMatch[1] : (/^[a-zA-Z0-9_-]{25,}$/.test(raw) ? raw : '');
+            const driveId = idMatch && /drive\.google\.com/i.test(raw) ? idMatch[1] : /^[a-zA-Z0-9_-]{25,}$/.test(raw) ? raw : '';
             if (!driveId) return [raw];
             const id = encodeURIComponent(driveId);
             const keyMatch = raw.match(/[?&]resourcekey=([^&]+)/i);
             let resourceKey = '';
             if (keyMatch) {
-              try { resourceKey = '&resourcekey=' + encodeURIComponent(decodeURIComponent(keyMatch[1])); }
-              catch (e) { resourceKey = '&resourcekey=' + encodeURIComponent(keyMatch[1]); }
+              try {
+                resourceKey = '&resourcekey=' + encodeURIComponent(decodeURIComponent(keyMatch[1]));
+              } catch (e) {
+                resourceKey = '&resourcekey=' + encodeURIComponent(keyMatch[1]);
+              }
             }
             return [
               'https://drive.google.com/thumbnail?id=' + id + '&sz=w1600' + resourceKey,
@@ -2750,7 +2641,53 @@
             photoErrors.value = { ...photoErrors.value, [key]: Math.min(currentStep + 1, candidates.length) };
           };
 
-          // ===== 雲端相簿資料夾設定 =====
+          // 1600px 高清封面照片上傳
+          const handleFileUpload = (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+              const img = new Image();
+              img.onload = async () => {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d', { alpha: false });
+                const maxEdge = 1600;
+                const scale = Math.min(1, maxEdge / Math.max(img.width, img.height));
+                canvas.width = Math.round(img.width * scale);
+                canvas.height = Math.round(img.height * scale);
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+
+                if (hasGasRuntime() || cloudApiUrl.value) {
+                  isLoading.value = true;
+                  loadingMsg.value = '上傳 1600px 高清封面至雲端中...';
+                  const safeName = (formatDate(form.value.startDate) || 'trip') + '_' + (form.value.name || Date.now());
+                  try {
+                    const res = await callBackend('uploadCoverPhoto', {
+                      dataUrl,
+                      parentFolderId: resolvedParentFolderId.value,
+                      fileName: safeName
+                    });
+                    if (res && res.error) throw new Error(res.error);
+                    form.value.photo = res.photoUrl;
+                    notify('高清封面已上傳至雲端！');
+                  } catch (err) {
+                    form.value.photo = dataUrl;
+                    notify('雲端上傳失敗，已暫存為本機預覽：' + err.message, 'error');
+                  } finally {
+                    isLoading.value = false;
+                  }
+                } else {
+                  form.value.photo = dataUrl;
+                }
+              };
+              img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+          };
+
+          // ===== 雲端相簿命名與建立 =====
           const showAlbumSettings = ref(false);
           const albumNamePattern = ref(localStorage.getItem('tripAlbumPattern') || '{date}-{name}');
           const driveParentFolderInput = ref(localStorage.getItem('tripDriveParentId') || DEFAULT_DRIVE_PARENT_ID);
@@ -2770,16 +2707,19 @@
           };
 
           const resolvedParentFolderId = computed(() => extractDriveFolderId(driveParentFolderInput.value));
+
           const saveAlbumSettings = () => {
             localStorage.setItem('tripAlbumPattern', albumNamePattern.value);
             localStorage.setItem('tripDriveParentId', driveParentFolderInput.value);
             localStorage.setItem('tripDriveSharePublic', String(driveSharePublic.value));
           };
+
           const applyAlbumPattern = (pattern) => {
             albumNamePattern.value = pattern;
             isAlbumNameManuallyEdited.value = false;
             saveAlbumSettings();
           };
+
           const sanitizeFolderPart = (str) => String(str || '').trim().replace(/[\\/:*?"<>|]/g, '_');
 
           const previewAlbumFolderName = computed(() => {
@@ -2790,6 +2730,7 @@
             const cleanTitle = sanitizeFolderPart(form.value.name || '未命名旅程');
             const cleanLoc = sanitizeFolderPart(form.value.location || '');
             const cleanCat = sanitizeFolderPart(form.value.category || '一般');
+
             const pattern = (albumNamePattern.value || '{date}-{name}').trim();
             let result = pattern
               .replace(/\{date_dash\}/g, dateDash)
@@ -2798,13 +2739,18 @@
               .replace(/\{name\}/g, cleanTitle)
               .replace(/\{location\}/g, cleanLoc)
               .replace(/\{category\}/g, cleanCat);
+
             result = result.replace(/--+/g, '-').replace(/^-|-$/g, '').trim();
-            return (result || (dateCompact + '-' + cleanTitle)).substring(0, 100);
+            return (result || dateCompact + '-' + cleanTitle).substring(0, 100);
           });
 
-          watch(previewAlbumFolderName, (newVal) => {
-            if (!isAlbumNameManuallyEdited.value) customAlbumFolderName.value = newVal;
-          }, { immediate: true });
+          watch(
+            previewAlbumFolderName,
+            (newVal) => {
+              if (!isAlbumNameManuallyEdited.value) customAlbumFolderName.value = newVal;
+            },
+            { immediate: true }
+          );
 
           const resetAlbumFolderName = () => {
             isAlbumNameManuallyEdited.value = false;
@@ -2815,7 +2761,7 @@
             if (!url) return;
             const current = String(form.value.albumUrl || '').trim();
             if (current.includes(url)) return;
-            form.value.albumUrl = current ? (current + '\n' + url) : url;
+            form.value.albumUrl = current ? current + '\n' + url : url;
           };
 
           const createDriveAlbumFolder = async () => {
@@ -2832,121 +2778,117 @@
                 parentFolderId: resolvedParentFolderId.value,
                 sharePublic: driveSharePublic.value
               });
-              isCreatingAlbum.value = false;
-              if (!res) {
-                albumCreateFeedback.value = { type: 'error', msg: '目前為本機模式，請先於主題設定貼上雲端 API 網址' };
-                return;
-              }
-              if (res.error) {
-                albumCreateFeedback.value = { type: 'error', msg: res.error };
-                return;
-              }
+              if (res && res.error) throw new Error(res.error);
               appendAlbumUrlToForm(res.folderUrl);
               albumCreateFeedback.value = {
                 type: 'success',
-                msg: res.existed ? ('已連結既有資料夾「' + res.folderName + '」') : ('已建立資料夾「' + res.folderName + '」'),
+                msg: res.existed
+                  ? '已找到既有資料夾「' + res.folderName + '」並填入連結！'
+                  : '已建立雲端資料夾「' + res.folderName + '」並填入連結！',
                 url: res.folderUrl
               };
             } catch (err) {
-              isCreatingAlbum.value = false;
               albumCreateFeedback.value = { type: 'error', msg: '建立失敗：' + (err.message || err) };
+            } finally {
+              isCreatingAlbum.value = false;
             }
           };
 
           const copyAlbumFolderName = async (textToCopy) => {
             const target = textToCopy || customAlbumFolderName.value || previewAlbumFolderName.value;
+            let success = false;
             try {
-              await navigator.clipboard.writeText(target);
-              copiedAlbumName.value = true;
-              if (copyResetTimer) clearTimeout(copyResetTimer);
-              copyResetTimer = setTimeout(() => { copiedAlbumName.value = false; }, 2000);
-            } catch (e) {
-              notify('已準備檔名：' + target);
-            }
-          };
-
-          const handleFileUpload = (event) => {
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (e) => {
-              const img = new Image();
-              img.onload = async () => {
-                const canvas = document.createElement('canvas');
-                const ctx = canvas.getContext('2d', { alpha: false });
-                const maxEdge = 1600;
-                const scale = Math.min(1, maxEdge / Math.max(img.width, img.height));
-                canvas.width = Math.round(img.width * scale);
-                canvas.height = Math.round(img.height * scale);
-                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-
-                if (isCloudConnected.value) {
-                  isLoading.value = true;
-                  loadingMsg.value = '上傳 1600px 高清封面至雲端中...';
-                  try {
-                    const safeName = (formatDate(form.value.startDate) || 'trip') + '_' + (form.value.name || Date.now());
-                    const res = await callBackend('uploadCoverPhoto', {
-                      dataUrl,
-                      parentFolderId: resolvedParentFolderId.value,
-                      fileName: safeName
-                    });
-                    isLoading.value = false;
-                    if (res && res.error) { notify(res.error, 'error'); return; }
-                    if (res && res.photoUrl) {
-                      form.value.photo = res.photoUrl;
-                      notify('高清封面已上傳至雲端硬碟！');
-                    } else {
-                      form.value.photo = dataUrl;
-                    }
-                  } catch (err) {
-                    isLoading.value = false;
-                    notify('上傳封面失敗：' + (err.message || err), 'error');
-                  }
-                } else {
-                  form.value.photo = dataUrl;
-                  notify('已載入本機預覽封面');
-                }
-              };
-              img.src = e.target.result;
-            };
-            reader.readAsDataURL(file);
-            event.target.value = '';
-          };
-
-          // ===== 讀取與儲存旅程回憶 =====
-          const loadData = async () => {
-            isLoading.value = true;
-            loadingMsg.value = isCloudConnected.value ? '同步雲端旅程回憶中...' : '載入旅程回憶中...';
-            try {
-              const res = await callBackend('getTripData');
-              if (res === null) {
-                const saved = localStorage.getItem('tripRecords');
-                if (saved) {
-                  try { trips.value = JSON.parse(saved); } catch (e) { trips.value = DEFAULT_SAMPLE_TRIPS; }
-                } else {
-                  trips.value = DEFAULT_SAMPLE_TRIPS;
-                }
-              } else if (res.error) {
-                throw new Error(res.error);
-              } else if (Array.isArray(res)) {
-                trips.value = res.map((t, idx) => ({ ...t, id: t.id || 'temp_' + Date.now() + '_' + idx }));
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(target);
+                success = true;
               }
-            } catch (e) {
-              const saved = localStorage.getItem('tripRecords');
+            } catch (e) {}
+            if (!success) {
+              const ta = document.createElement('textarea');
+              ta.value = target;
+              ta.style.position = 'fixed';
+              ta.style.opacity = '0';
+              document.body.appendChild(ta);
+              ta.select();
               try {
-                trips.value = saved ? JSON.parse(saved) : DEFAULT_SAMPLE_TRIPS;
-              } catch (parseErr) {
-                trips.value = DEFAULT_SAMPLE_TRIPS;
-              }
-              notify('雲端讀取異常，暫以本機快取顯示：' + (e.message || e), 'error');
-            } finally {
-              isLoading.value = false;
-              startAutoCarousel();
-              nextTick(() => window.lucide && lucide.createIcons());
+                success = document.execCommand('copy');
+              } catch (e) {}
+              document.body.removeChild(ta);
+            }
+            if (success) {
+              copiedAlbumName.value = true;
+              notify('已複製資料夾檔名：' + target);
+              if (copyResetTimer) clearTimeout(copyResetTimer);
+              copyResetTimer = setTimeout(() => {
+                copiedAlbumName.value = false;
+              }, 2000);
             }
           };
 
+          // ===== 相簿連結解析 =====
+          const parsedUrls = (urlStr) => {
+            if (!urlStr) return [];
+            const input = String(urlStr);
+            const candidates = input.match(/(?:https?:\/\/)?(?:[a-z\d-]+\.)+[a-z]{2,}(?::\d+)?(?:\/[^\s,，、;；<>「」『』【】]*)?/gi) || [];
+            const seen = new Set();
+            return candidates
+              .map((raw) => {
+                let cleaned = raw
+                  .trim()
+                  .replace(/^[\[({「『【]+/, '')
+                  .replace(/[\])}」』】.,，。;；、!?！？]+$/g, '')
+                  .replace(/\\&/g, '&')
+                  .replace(/&amp;/gi, '&');
+                if (!/^https?:\/\//i.test(cleaned)) cleaned = 'https://' + cleaned;
+                try {
+                  const parsed = new URL(cleaned);
+                  if (!['http:', 'https:'].includes(parsed.protocol)) return '';
+                  return parsed.href;
+                } catch (e) {
+                  return '';
+                }
+              })
+              .filter((url) => {
+                if (!url || seen.has(url)) return false;
+                seen.add(url);
+                return true;
+              });
+          };
+
+          const isFacebookAlbum = (url) => {
+            try {
+              const host = new URL(url).hostname.toLowerCase().replace(/^www\./, '');
+              return host === 'facebook.com' || host.endsWith('.facebook.com') || host === 'fb.me';
+            } catch (e) {
+              return false;
+            }
+          };
+
+          const albumLinkLabel = (url) => {
+            if (isFacebookAlbum(url)) return 'Facebook 相簿';
+            try {
+              const host = new URL(url).hostname.toLowerCase();
+              if (host.includes('drive.google.com')) return 'Google Drive 相簿';
+              if (host.includes('photos.google.com') || host.includes('photos.app.goo.gl')) return 'Google 相簿';
+            } catch (e) {}
+            return '開啟相簿';
+          };
+
+          const openAlbumLink = (url) => {
+            try {
+              const parsed = new URL(url);
+              if (!['http:', 'https:'].includes(parsed.protocol)) return;
+              const newTab = window.open(parsed.href, '_blank');
+              if (newTab) newTab.opener = null;
+            } catch (e) {}
+          };
+
+          const openGoogleMaps = (trip) => {
+            const url = trip.mapUrl || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(trip.location || trip.name);
+            window.open(url, '_blank');
+          };
+
+          // ===== 旅程 CRUD =====
           const viewDetail = (trip) => {
             currentTrip.value = { ...trip };
             showDetailModal.value = true;
@@ -2986,61 +2928,98 @@
             }
             customAlbumFolderName.value = previewAlbumFolderName.value;
             showEditModal.value = true;
+            nextTick(() => {
+              if (window.lucide) lucide.createIcons();
+            });
           };
 
           const saveTrip = async () => {
-            if (!form.value.name) { notify('請填寫旅程名稱', 'error'); return; }
-            if (!form.value.startDate) { notify('請選擇啟程日期', 'error'); return; }
-            if (!form.value.id) form.value.id = 'trip_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+            if (!form.value.name || !form.value.name.trim()) {
+              notify('請填寫旅程名稱', 'error');
+              return;
+            }
+            if (!form.value.startDate) {
+              notify('請選擇啟程日期', 'error');
+              return;
+            }
 
+            if (!form.value.id) {
+              form.value.id = 'trip_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+            }
+            const payload = { ...form.value };
             showEditModal.value = false;
             isLoading.value = true;
-            loadingMsg.value = '儲存典藏回憶中...';
+            loadingMsg.value = '儲存旅程回憶中...';
+
+            const applyLocal = () => {
+              const idx = trips.value.findIndex((t) => t.id === payload.id);
+              if (idx > -1) trips.value[idx] = { ...payload };
+              else trips.value.unshift({ ...payload });
+              localStorage.setItem('tripRecords', JSON.stringify(trips.value));
+              if (showAnalyticsModal.value) nextTick(renderCharts);
+            };
 
             try {
-              const res = await callBackend('saveTripRecord', form.value);
-              if (res && res.error) throw new Error(res.error);
-              if (res && res.photo) form.value.photo = res.photo;
-
-              const idx = trips.value.findIndex((t) => t.id === form.value.id);
-              if (idx > -1) trips.value[idx] = { ...form.value };
-              else trips.value.unshift({ ...form.value });
-
-              if (!isCloudConnected.value) localStorage.setItem('tripRecords', JSON.stringify(trips.value));
-              notify('回憶已儲存並依最新日期排好順序！');
+              if (hasGasRuntime() || cloudApiUrl.value) {
+                const res = await callBackend('saveTripRecord', payload);
+                if (res && res.error) throw new Error(res.error);
+                if (res && res.photo) payload.photo = res.photo;
+                isCloudConnected.value = true;
+              }
+              applyLocal();
+              notify('旅程回憶已儲存！');
             } catch (err) {
-              notify('儲存失敗：' + (err.message || err), 'error');
+              if (err.message === 'LOCAL_MODE') {
+                applyLocal();
+                notify('已儲存於本機');
+              } else {
+                notify('雲端儲存失敗：' + err.message, 'error');
+              }
+            } finally {
+              isLoading.value = false;
+              nextTick(() => {
+                if (window.lucide) lucide.createIcons();
+              });
+            }
+          };
+
+          const removeTripSilently = async (id) => {
+            if (!id) return;
+            try {
+              if (hasGasRuntime() || cloudApiUrl.value) {
+                await callBackend('deleteTripRecord', id);
+              }
+            } catch (e) {}
+            trips.value = trips.value.filter((t) => t.id !== id);
+            localStorage.setItem('tripRecords', JSON.stringify(trips.value));
+          };
+
+          const deleteTrip = async (id) => {
+            const ok = await askConfirm('刪除回憶紀錄', '確定要刪除這篇旅程回憶嗎？刪除後將無法復原。', {
+              danger: true,
+              confirmText: '確認刪除'
+            });
+            if (!ok) return;
+            showDetailModal.value = false;
+            isLoading.value = true;
+            loadingMsg.value = '刪除紀錄中...';
+            try {
+              if (hasGasRuntime() || cloudApiUrl.value) {
+                const res = await callBackend('deleteTripRecord', id);
+                if (res && res.error) throw new Error(res.error);
+              }
+              trips.value = trips.value.filter((t) => t.id !== id);
+              localStorage.setItem('tripRecords', JSON.stringify(trips.value));
+              if (showAnalyticsModal.value) nextTick(renderCharts);
+              notify('已刪除旅程回憶');
+            } catch (err) {
+              notify('刪除失敗：' + err.message, 'error');
             } finally {
               isLoading.value = false;
             }
           };
 
-          const deleteTrip = async (id, silent = false) => {
-            if (!silent) {
-              const ok = await askConfirm({
-                title: '刪除回憶紀錄',
-                message: '確定要永久刪除此篇旅遊回憶嗎？刪除後無法復原。',
-                confirmText: '確認刪除',
-                danger: true
-              });
-              if (!ok) return;
-            }
-            showDetailModal.value = false;
-            if (!silent) { isLoading.value = true; loadingMsg.value = '刪除回憶中...'; }
-            try {
-              const res = await callBackend('deleteTripRecord', id);
-              if (res && res.error) throw new Error(res.error);
-              trips.value = trips.value.filter((t) => t.id !== id);
-              if (!isCloudConnected.value) localStorage.setItem('tripRecords', JSON.stringify(trips.value));
-              if (!silent) notify('已刪除此篇回憶');
-            } catch (err) {
-              if (!silent) notify('刪除失敗：' + (err.message || err), 'error');
-            } finally {
-              if (!silent) isLoading.value = false;
-            }
-          };
-
-          // ===== 預約行程模組 =====
+          // ===== 預約行程模組（日期新到舊排序 + 雙向互轉） =====
           const showPlanModal = ref(false);
           const planForm = ref(null);
           const planTab = ref('prep');
@@ -3048,11 +3027,30 @@
           const convertingFromTripId = ref(null);
           const removeSourceTripOnSave = ref(true);
 
-          // 預約行程同步依「最新日期在最上方」排序
-          const sortedPlans = computed(() => [...plans.value].sort(compareByNewestDate));
-          const upcomingPlansCount = computed(() => plans.value.filter((p) => p.status !== '已完成').length);
+          const sortedPlans = computed(() => [...plans.value].sort(compareDateDesc));
+
+          const upcomingPlansCount = computed(() => {
+            return plans.value.filter((p) => p.status !== '已完成').length;
+          });
+
+          const daysUntil = (p) => {
+            const s = formatDate(p && p.startDate);
+            if (!s) return null;
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const target = new Date(s + 'T00:00:00');
+            if (isNaN(target.getTime())) return null;
+            return Math.round((target - today) / 86400000);
+          };
+
+          const planProgress = (p) => {
+            const all = [...(p.checklist || []), ...(p.info || [])];
+            return all.length ? Math.round((all.filter((x) => x.done).length / all.length) * 100) : 0;
+          };
 
           const openPlanModal = () => {
+            planForm.value = null;
+            convertingFromTripId.value = null;
             showPlanModal.value = true;
           };
 
@@ -3061,20 +3059,6 @@
             planForm.value = JSON.parse(JSON.stringify(p));
             planTab.value = 'prep';
             activeDay.value = 0;
-          };
-
-          const daysUntil = (p) => {
-            if (!p.startDate) return null;
-            const t = new Date();
-            t.setHours(0, 0, 0, 0);
-            const target = new Date(formatDate(p.startDate) + 'T00:00:00');
-            if (isNaN(target.getTime())) return null;
-            return Math.round((target - t) / 86400000);
-          };
-
-          const planProgress = (p) => {
-            const all = [...(p.checklist || []), ...(p.info || [])];
-            return all.length ? Math.round((all.filter((x) => x.done).length / all.length) * 100) : 0;
           };
 
           const applyTemplate = (cat) => {
@@ -3087,27 +3071,6 @@
             tpl.fields.forEach((l) => f.info.push({ id: uid(), label: l, value: '', done: false, tpl: true }));
           };
 
-          const newPlan = (cat) => {
-            convertingFromTripId.value = null;
-            planForm.value = {
-              id: 'plan_' + Date.now(),
-              name: '',
-              category: cat,
-              startDate: '',
-              endDate: '',
-              location: '',
-              status: '規劃中',
-              checklist: [],
-              info: [],
-              infoNote: '',
-              days: [],
-              pocket: []
-            };
-            applyTemplate(cat);
-            planTab.value = 'prep';
-            activeDay.value = 0;
-          };
-
           const syncDays = () => {
             const f = planForm.value;
             if (!f || !f.startDate) return;
@@ -3115,6 +3078,7 @@
             const days = [];
             let d = new Date(f.startDate + 'T00:00:00');
             const last = new Date(end + 'T00:00:00');
+            if (isNaN(d.getTime()) || isNaN(last.getTime())) return;
             while (d <= last && days.length < 30) {
               const ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
               const old = (f.days || [])[days.length];
@@ -3125,14 +3089,86 @@
             if (activeDay.value >= days.length) activeDay.value = 0;
           };
 
+          const newPlan = (cat) => {
+            convertingFromTripId.value = null;
+            planForm.value = {
+              id: 'plan_' + Date.now(),
+              name: '',
+              category: cat || '一般',
+              startDate: '',
+              endDate: '',
+              location: '',
+              status: '規劃中',
+              checklist: [],
+              info: [],
+              infoNote: '',
+              days: [],
+              pocket: []
+            };
+            applyTemplate(planForm.value.category);
+            planTab.value = 'prep';
+            activeDay.value = 0;
+          };
+
+          // 現有旅程回憶 → 一鍵轉為預約行程
+          const tripToPlan = (trip, fromEdit) => {
+            if (!trip) return;
+            const cat = PLAN_CATS.includes(trip.category) ? trip.category : '一般';
+            const start = formatDate(trip.startDate);
+            const end = formatDate(trip.endDate);
+
+            planForm.value = {
+              id: 'plan_' + Date.now(),
+              name: trip.name || '',
+              category: cat,
+              startDate: start,
+              endDate: end,
+              location: trip.location || '',
+              status: '已預約',
+              checklist: [],
+              info: [],
+              infoNote: trip.desc || '',
+              days: [],
+              pocket: []
+            };
+            applyTemplate(cat);
+            if (start) {
+              syncDays();
+              if (planForm.value.days.length > 0 && (trip.location || trip.photo || trip.desc)) {
+                planForm.value.days[0].title = trip.name || '';
+                planForm.value.days[0].items.push({
+                  id: uid(),
+                  time: '',
+                  place: trip.location || trip.name || '',
+                  note: trip.desc || '',
+                  photo: trip.photo || '',
+                  nearby: []
+                });
+              }
+            }
+
+            convertingFromTripId.value = trip.id || null;
+            removeSourceTripOnSave.value = true;
+            if (fromEdit) showEditModal.value = false;
+            else showDetailModal.value = false;
+            planTab.value = 'prep';
+            activeDay.value = 0;
+            showPlanModal.value = true;
+            notify('已帶入行程資料，確認內容後點擊「儲存預約」即可完成轉換');
+          };
+
           const mapSearch = (it, kw) => {
-            if (!it.place) { notify('請先填寫行程地點', 'error'); return; }
-            window.open('https://www.google.com/maps/search/' + encodeURIComponent(it.place + ' ' + kw), '_blank', 'noopener,noreferrer');
+            if (!it.place) {
+              notify('請先填寫行程地點', 'error');
+              return;
+            }
+            window.open('https://www.google.com/maps/search/' + encodeURIComponent(it.place + ' ' + kw), '_blank');
           };
 
           const toPocket = (s) => {
+            if (!planForm.value) return;
             planForm.value.pocket.push({ ...JSON.parse(JSON.stringify(s)), id: uid() });
-            notify('已收進口袋名單！');
+            notify('已收進口袋名單');
           };
 
           const pickImage = (cb) => {
@@ -3152,7 +3188,7 @@
                   c.height = Math.round(img.height * s);
                   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
                   const dataUrl = c.toDataURL('image/jpeg', 0.8);
-                  if (isCloudConnected.value) {
+                  if (hasGasRuntime() || cloudApiUrl.value) {
                     isLoading.value = true;
                     loadingMsg.value = '上傳行程圖片中...';
                     try {
@@ -3161,12 +3197,14 @@
                         parentFolderId: resolvedParentFolderId.value,
                         fileName: 'plan_' + Date.now()
                       });
-                      isLoading.value = false;
-                      if (res && res.error) notify(res.error, 'error');
-                      else cb((res && res.photoUrl) || dataUrl);
+                      if (res && res.error) throw new Error(res.error);
+                      cb(res.photoUrl);
+                      notify('圖片上傳完成');
                     } catch (err) {
+                      cb(dataUrl);
+                      notify('雲端上傳失敗，已暫存為本機圖片', 'error');
+                    } finally {
                       isLoading.value = false;
-                      notify('上傳失敗：' + (err.message || err), 'error');
                     }
                   } else {
                     cb(dataUrl);
@@ -3179,200 +3217,343 @@
             input.click();
           };
 
-          const loadPlans = async () => {
-            try {
-              const res = await callBackend('getPlanData');
-              if (res === null) {
-                try { plans.value = JSON.parse(localStorage.getItem('tripPlans') || '[]'); } catch (e) { plans.value = []; }
-              } else if (Array.isArray(res)) {
-                plans.value = res;
-              }
-            } catch (e) {
-              try { plans.value = JSON.parse(localStorage.getItem('tripPlans') || '[]'); } catch (err) { plans.value = []; }
-            }
-          };
-
           const savePlan = async (silent = false) => {
             const f = planForm.value;
-            if (!f || !f.name) { notify('請填寫行程名稱', 'error'); return; }
-            if (!silent) { isLoading.value = true; loadingMsg.value = '儲存預約行程中...'; }
+            if (!f || !f.name || !f.name.trim()) {
+              notify('請填寫行程名稱', 'error');
+              return false;
+            }
+            const payload = JSON.parse(JSON.stringify(f));
+            const sourceTripToRemove = convertingFromTripId.value && removeSourceTripOnSave.value ? convertingFromTripId.value : null;
+
+            isLoading.value = true;
+            loadingMsg.value = '儲存預約行程中...';
+
+            const applyLocal = () => {
+              const i = plans.value.findIndex((p) => p.id === payload.id);
+              if (i > -1) plans.value[i] = payload;
+              else plans.value.push(payload);
+              localStorage.setItem('tripPlans', JSON.stringify(plans.value));
+            };
 
             try {
-              const res = await callBackend('savePlanRecord', f);
-              if (res && res.error) throw new Error(res.error);
-
-              const idx = plans.value.findIndex((p) => p.id === f.id);
-              if (idx > -1) plans.value[idx] = JSON.parse(JSON.stringify(f));
-              else plans.value.unshift(JSON.parse(JSON.stringify(f)));
-              if (!isCloudConnected.value) localStorage.setItem('tripPlans', JSON.stringify(plans.value));
-
-              if (convertingFromTripId.value && removeSourceTripOnSave.value) {
-                await deleteTrip(convertingFromTripId.value, true);
-                convertingFromTripId.value = null;
-                if (!silent) notify('已轉為預約行程，並自動移除原本的舊紀錄！');
-              } else if (!silent) {
-                notify('預約行程已儲存！');
+              if (hasGasRuntime() || cloudApiUrl.value) {
+                const res = await callBackend('savePlanRecord', payload);
+                if (res && res.error) throw new Error(res.error);
+                isCloudConnected.value = true;
+              }
+              applyLocal();
+              if (sourceTripToRemove) {
+                await removeTripSilently(sourceTripToRemove);
               }
               convertingFromTripId.value = null;
-              if (!silent) planForm.value = null;
+              if (!silent) {
+                planForm.value = null;
+                notify(sourceTripToRemove ? '已成功轉為預約行程並移除原紀錄！' : '預約行程已儲存！');
+              }
+              if (showAnalyticsModal.value) nextTick(renderCharts);
+              return true;
             } catch (err) {
-              notify('預約儲存失敗：' + (err.message || err), 'error');
-            } finally {
-              if (!silent) isLoading.value = false;
-            }
-          };
-
-          const deletePlan = async (id) => {
-            const ok = await askConfirm({
-              title: '刪除預約行程',
-              message: '確定要刪除此預約行程規劃嗎？',
-              confirmText: '確認刪除',
-              danger: true
-            });
-            if (!ok) return;
-            isLoading.value = true;
-            loadingMsg.value = '刪除預約中...';
-            try {
-              const res = await callBackend('deletePlanRecord', id);
-              if (res && res.error) throw new Error(res.error);
-              plans.value = plans.value.filter((p) => p.id !== id);
-              if (!isCloudConnected.value) localStorage.setItem('tripPlans', JSON.stringify(plans.value));
-              planForm.value = null;
-              convertingFromTripId.value = null;
-              notify('已刪除預約行程');
-            } catch (err) {
-              notify('刪除失敗：' + (err.message || err), 'error');
+              if (err.message === 'LOCAL_MODE') {
+                applyLocal();
+                if (sourceTripToRemove) await removeTripSilently(sourceTripToRemove);
+                convertingFromTripId.value = null;
+                if (!silent) {
+                  planForm.value = null;
+                  notify('預約行程已儲存於本機');
+                }
+                return true;
+              }
+              notify('儲存預約失敗：' + err.message, 'error');
+              return false;
             } finally {
               isLoading.value = false;
             }
           };
 
-          // 預約行程 → 旅程回憶
+          const deletePlan = async (id) => {
+            const ok = await askConfirm('刪除預約行程', '確定要刪除這筆預約行程嗎？', {
+              danger: true,
+              confirmText: '確認刪除'
+            });
+            if (!ok) return;
+            isLoading.value = true;
+            loadingMsg.value = '刪除預約中...';
+            try {
+              if (hasGasRuntime() || cloudApiUrl.value) {
+                const res = await callBackend('deletePlanRecord', id);
+                if (res && res.error) throw new Error(res.error);
+              }
+              plans.value = plans.value.filter((p) => p.id !== id);
+              localStorage.setItem('tripPlans', JSON.stringify(plans.value));
+              planForm.value = null;
+              convertingFromTripId.value = null;
+              if (showAnalyticsModal.value) nextTick(renderCharts);
+              notify('已刪除預約行程');
+            } catch (err) {
+              notify('刪除預約失敗：' + err.message, 'error');
+            } finally {
+              isLoading.value = false;
+            }
+          };
+
+          // 預約行程 → 一鍵轉為旅程回憶
           const planToTrip = async (p) => {
-            if (!p || !p.name) { notify('請先填寫行程名稱', 'error'); return; }
+            if (!p || !p.name) {
+              notify('請先填寫行程名稱', 'error');
+              return;
+            }
             const lines = [];
             (p.days || []).forEach((d, i) => {
               const places = (d.items || []).map((it) => it.place).filter(Boolean).join(' → ');
-              if (d.title || places) lines.push('Day ' + (i + 1) + (d.title ? '｜' + d.title : '') + (places ? '：' + places : ''));
+              if (d.title || places) {
+                lines.push('Day ' + (i + 1) + (d.title ? '｜' + d.title : '') + (places ? '：' + places : ''));
+              }
             });
             const pocket = (p.pocket || []).map((s) => s.name).filter(Boolean);
             if (pocket.length) lines.push('口袋名單：' + pocket.join('、'));
-            const photo = (p.days || []).flatMap((d) => d.items || []).map((it) => it.photo).find((u) => u && !/^data:/i.test(u)) || '';
-            const draft = { name: p.name, location: p.location || '', endDate: p.endDate || '', category: p.category, desc: lines.join('\n'), photo };
-            const start = p.startDate;
+            if (p.infoNote) lines.push(p.infoNote);
+
+            const photo =
+              (p.days || [])
+                .flatMap((d) => d.items || [])
+                .map((it) => it.photo)
+                .find((u) => u && !/^data:/i.test(u)) || '';
+
+            const draft = {
+              name: p.name,
+              location: p.location || '',
+              startDate: formatDate(p.startDate) || new Date().toISOString().slice(0, 10),
+              endDate: formatDate(p.endDate) || '',
+              category: p.category || '一般',
+              desc: lines.join('\n'),
+              photo
+            };
 
             p.status = '已完成';
             await savePlan(true);
-            planForm.value = null;
             showPlanModal.value = false;
+            planForm.value = null;
             openEditModal(null);
-            form.value = { ...form.value, ...draft, startDate: start || form.value.startDate };
-            notify('已帶入回憶表單，補上照片與心得後點擊儲存即可！');
+            form.value = { ...form.value, ...draft };
+            notify('已將預約內容帶入新回憶，確認後點擊「儲存典藏回憶」即可');
           };
 
-          // 既有旅程回憶 → 預約行程（一鍵轉換）
-          const tripToPlan = (trip, fromEdit = false) => {
-            if (!trip || !trip.name) { notify('此行程缺少名稱，無法轉換', 'error'); return; }
-            const cat = PLAN_CATS.includes(trip.category) ? trip.category : '一般';
-            const newPlanObj = {
-              id: 'plan_' + Date.now(),
-              name: trip.name,
-              category: cat,
-              startDate: formatDate(trip.startDate) || '',
-              endDate: formatDate(trip.endDate) || '',
-              location: trip.location || '',
-              status: '規劃中',
-              checklist: [],
-              info: [],
-              infoNote: trip.desc || '',
-              days: [],
-              pocket: []
-            };
-            convertingFromTripId.value = trip.id || null;
-            removeSourceTripOnSave.value = true;
-            planForm.value = newPlanObj;
-            applyTemplate(cat);
-            if (newPlanObj.startDate) {
-              syncDays();
-              if (newPlanObj.days.length > 0 && (trip.location || trip.desc || trip.photo)) {
-                newPlanObj.days[0].items.push({
-                  id: uid(),
-                  time: '',
-                  place: trip.location || trip.name,
-                  note: trip.desc || '',
-                  photo: trip.photo || '',
-                  nearby: []
-                });
-              }
+          // ===== 足跡數據 Bento 儀表板 & 鑽取清單 =====
+          const showAnalyticsModal = ref(false);
+          const analyticsDrill = ref({ type: 'trips', value: null });
+          const analyticsListRef = ref(null);
+          let pieChartInstance = null;
+          let barChartInstance = null;
+
+          const locationSummaryList = computed(() => {
+            const counts = {};
+            trips.value.forEach((t) => {
+              const loc = String(t.location || '').trim();
+              if (loc) counts[loc] = (counts[loc] || 0) + 1;
+            });
+            return Object.keys(counts)
+              .map((name) => ({ name, count: counts[name] }))
+              .sort((a, b) => b.count - a.count);
+          });
+
+          const analyticsDrillTitle = computed(() => {
+            const { type, value } = analyticsDrill.value;
+            if (type === 'plans') return '所有預約行程清單';
+            if (type === 'locations') return value ? '造訪地點：' + value : '所有已標記地點的回憶';
+            if (type === 'years') return value ? value + ' 年旅程清單' : '所有年份旅程清單';
+            if (type === 'category') return value ? '分類「' + value + '」旅程清單' : '全部典藏回憶';
+            return '全部典藏回憶（依日期新到舊）';
+          });
+
+          const analyticsDrillItems = computed(() => {
+            const { type, value } = analyticsDrill.value;
+            if (type === 'plans') return sortedPlans.value;
+            let list = sortedTrips.value;
+            if (type === 'locations') {
+              list = value ? list.filter((t) => String(t.location || '').trim() === value) : list.filter((t) => Boolean(String(t.location || '').trim()));
+            } else if (type === 'years' && value) {
+              list = list.filter((t) => formatDate(t.startDate).startsWith(String(value)));
+            } else if (type === 'category' && value) {
+              list = list.filter((t) => (String(t.category || '一般').trim() || '一般') === value);
             }
-            showDetailModal.value = false;
-            if (fromEdit) showEditModal.value = false;
-            showPlanModal.value = true;
-            planTab.value = 'prep';
-            activeDay.value = 0;
-            notify('已將此行程帶入「預約行程」，確認後點擊「儲存預約」即可完成轉換！');
+            return list;
+          });
+
+          const selectAnalyticsDrill = (type, value = null) => {
+            analyticsDrill.value = { type, value };
+            nextTick(() => {
+              if (analyticsListRef.value) {
+                analyticsListRef.value.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+              }
+            });
           };
 
-          // ===== 相簿連結與地圖 =====
-          const parsedUrls = (urlStr) => {
-            if (!urlStr) return [];
-            const candidates = String(urlStr).match(/(?:https?:\/\/)?(?:[a-z\d-]+\.)+[a-z]{2,}(?::\d+)?(?:\/[^\s,，、;；<>「」『』【】]*)?/gi) || [];
-            const seen = new Set();
-            return candidates
-              .map((raw) => {
-                let cleaned = raw.trim().replace(/^[\[({「『【]+/, '').replace(/[\])}」』】.,，。;；、!?！？]+$/g, '').replace(/\\&/g, '&').replace(/&amp;/gi, '&');
-                if (!/^https?:\/\//i.test(cleaned)) cleaned = 'https://' + cleaned;
-                try {
-                  const parsed = new URL(cleaned);
-                  return ['http:', 'https:'].includes(parsed.protocol) ? parsed.href : '';
-                } catch (e) { return ''; }
-              })
-              .filter((url) => {
-                if (!url || seen.has(url)) return false;
-                seen.add(url);
-                return true;
+          const openDrillItem = (item) => {
+            if (analyticsDrill.value.type === 'plans') {
+              showPlanModal.value = true;
+              openPlanEditor(item);
+            } else {
+              viewDetail(item);
+            }
+          };
+
+          const renderCharts = () => {
+            nextTick(() => {
+              const pieCanvas = document.getElementById('categoryPieChart');
+              const barCanvas = document.getElementById('yearlyBarChart');
+              if (!pieCanvas || !barCanvas || typeof Chart === 'undefined') return;
+
+              const currentThemeConfig = themes[currentTheme.value] || themes.calm_sakura;
+
+              // 圓環圖（分類佔比）
+              const catCounts = {};
+              trips.value.forEach((t) => {
+                const c = String(t.category || '一般').trim() || '一般';
+                catCounts[c] = (catCounts[c] || 0) + 1;
               });
+              const pieLabels = Object.keys(catCounts);
+              const pieData = Object.values(catCounts);
+              const pieColors = pieLabels.map((lbl, i) => CATEGORY_COLORS[lbl] || currentThemeConfig.chartColors[i % currentThemeConfig.chartColors.length]);
+
+              if (pieChartInstance) pieChartInstance.destroy();
+              pieChartInstance = new Chart(pieCanvas, {
+                type: 'doughnut',
+                data: {
+                  labels: pieLabels,
+                  datasets: [
+                    {
+                      data: pieData,
+                      backgroundColor: pieColors,
+                      borderWidth: 2,
+                      borderColor: currentThemeConfig.card,
+                      hoverOffset: 6
+                    }
+                  ]
+                },
+                options: {
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  cutout: '62%',
+                  onClick: (evt, elements) => {
+                    if (elements && elements.length > 0) {
+                      const label = pieLabels[elements[0].index];
+                      selectAnalyticsDrill('category', label);
+                    }
+                  },
+                  plugins: {
+                    legend: {
+                      position: 'right',
+                      labels: { color: currentThemeConfig.textMuted, font: { size: 11, family: 'Plus Jakarta Sans' }, boxWidth: 10, padding: 8 }
+                    },
+                    tooltip: { backgroundColor: 'rgba(20, 28, 30, 0.95)', titleColor: '#ffffff', bodyColor: '#e2e8f0', borderColor: currentThemeConfig.border, borderWidth: 1 }
+                  }
+                }
+              });
+
+              // 長條圖（歷年足跡）
+              const yearCounts = {};
+              trips.value.forEach((t) => {
+                const yr = formatDate(t.startDate).substring(0, 4);
+                if (yr && /^\d{4}$/.test(yr)) yearCounts[yr] = (yearCounts[yr] || 0) + 1;
+              });
+              const sortedYears = Object.keys(yearCounts).sort();
+              const barData = sortedYears.map((y) => yearCounts[y]);
+
+              if (barChartInstance) barChartInstance.destroy();
+              barChartInstance = new Chart(barCanvas, {
+                type: 'bar',
+                data: {
+                  labels: sortedYears,
+                  datasets: [
+                    {
+                      label: '旅程篇數',
+                      data: barData,
+                      backgroundColor: currentThemeConfig.primary,
+                      borderRadius: 8,
+                      borderSkipped: false,
+                      maxBarThickness: 28
+                    }
+                  ]
+                },
+                options: {
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  onClick: (evt, elements) => {
+                    if (elements && elements.length > 0) {
+                      const yr = sortedYears[elements[0].index];
+                      selectAnalyticsDrill('years', yr);
+                    }
+                  },
+                  plugins: {
+                    legend: { display: false },
+                    tooltip: { backgroundColor: 'rgba(20, 28, 30, 0.95)', titleColor: '#ffffff', bodyColor: '#e2e8f0', borderColor: currentThemeConfig.border, borderWidth: 1 }
+                  },
+                  scales: {
+                    x: { grid: { display: false }, ticks: { color: currentThemeConfig.textMuted, font: { size: 11 } } },
+                    y: { beginAtZero: true, grid: { color: 'rgba(255, 255, 255, 0.07)' }, ticks: { color: currentThemeConfig.textMuted, font: { size: 11 }, stepSize: 1 } }
+                  }
+                }
+              });
+            });
           };
 
-          const isFacebookAlbum = (url) => {
-            try {
-              const host = new URL(url).hostname.toLowerCase().replace(/^www\./, '');
-              return host === 'facebook.com' || host.endsWith('.facebook.com') || host === 'fb.me';
-            } catch (e) { return false; }
+          const openAnalytics = (defaultType = 'trips') => {
+            analyticsDrill.value = { type: defaultType, value: null };
+            showAnalyticsModal.value = true;
+            setTimeout(renderCharts, 120);
           };
 
-          const albumLinkLabel = (url) => {
-            if (isFacebookAlbum(url)) return 'Facebook 相簿';
-            try {
-              const host = new URL(url).hostname.toLowerCase();
-              if (host.includes('drive.google.com')) return 'Google Drive 相簿';
-              if (host.includes('photos.google.com') || host.includes('photos.app.goo.gl')) return 'Google 相簿';
-            } catch (e) {}
-            return '開啟相簿';
-          };
-
-          const openAlbumLink = (url) => {
-            try {
-              const parsed = new URL(url);
-              if (['http:', 'https:'].includes(parsed.protocol)) window.open(parsed.href, '_blank', 'noopener,noreferrer');
-            } catch (e) {}
-          };
-
-          const openGoogleMaps = (trip) => {
-            const url = trip.mapUrl || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(trip.location || trip.name);
-            window.open(url, '_blank', 'noopener,noreferrer');
-          };
-
+          // ===== 足跡地圖 =====
           const showMapModal = ref(false);
           const mapStatus = ref('');
           let mapInstance = null;
           let markersLayer = null;
 
+          const escapeHtml = (value) =>
+            String(value || '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+          const plotFootprints = async () => {
+            if (!markersLayer) return;
+            markersLayer.clearLayers();
+            const geoCache = JSON.parse(localStorage.getItem('tripGeoCache') || '{}');
+            const locs = [...new Set(trips.value.map((t) => String(t.location || '').trim()).filter(Boolean))];
+            let loaded = 0;
+
+            for (const loc of locs) {
+              if (!geoCache[loc]) {
+                try {
+                  mapStatus.value = '定位尋找：' + loc + '...';
+                  const res = await fetch('https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(loc) + '&limit=1');
+                  const data = await res.json();
+                  geoCache[loc] = data.length > 0 ? [parseFloat(data[0].lat), parseFloat(data[0].lon)] : 'NOT_FOUND';
+                  localStorage.setItem('tripGeoCache', JSON.stringify(geoCache));
+                  await new Promise((r) => setTimeout(r, 550));
+                } catch (e) {}
+              }
+              if (geoCache[loc] && geoCache[loc] !== 'NOT_FOUND') {
+                const tripsHere = sortedTrips.value.filter((t) => String(t.location || '').trim() === loc);
+                let popHtml = '<div class="font-sans text-xs min-w-[160px] p-1"><h6 class="text-primary-theme font-bold pb-1 mb-1 border-b border-slate-700">📍 ' + escapeHtml(loc) + '</h6>';
+                tripsHere.forEach((t) => {
+                  popHtml += '<div class="mb-1 text-slate-200 font-bold">• ' + escapeHtml(t.name) + ' <span class="text-[10px] text-slate-400 block">' + escapeHtml(formatDate(t.startDate)) + '</span></div>';
+                });
+                popHtml += '</div>';
+                L.marker(geoCache[loc]).addTo(markersLayer).bindPopup(popHtml);
+                loaded++;
+              }
+            }
+            mapStatus.value = '地圖就緒！已標記 ' + loaded + ' 個足跡地點';
+            if (markersLayer.getLayers().length > 0) {
+              mapInstance.fitBounds(markersLayer.getBounds(), { padding: [40, 40], maxZoom: 12 });
+            }
+            setTimeout(() => mapInstance && mapInstance.invalidateSize(), 200);
+          };
+
           const openMap = () => {
             showMapModal.value = true;
             mapStatus.value = '準備地圖環境中...';
             nextTick(() => {
-              if (!mapInstance) {
+              if (!mapInstance && typeof L !== 'undefined') {
                 mapInstance = L.map('leafletMap').setView([23.6978, 120.9605], 5);
                 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                   attribution: '&copy; OpenStreetMap contributors',
@@ -3384,49 +3565,71 @@
             });
           };
 
-          const escapeHtml = (value) =>
-            String(value || '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-
-          const plotFootprints = async () => {
-            if (!markersLayer) return;
-            markersLayer.clearLayers();
-            const geoCache = JSON.parse(localStorage.getItem('tripGeoCache') || '{}');
-            const locs = [...new Set(trips.value.map((t) => t.location).filter(Boolean))];
-            let loaded = 0;
-
-            for (const loc of locs) {
-              if (!geoCache[loc]) {
-                try {
-                  mapStatus.value = '定位尋找: ' + loc + '...';
-                  const res = await fetch('https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(loc) + '&limit=1');
-                  const data = await res.json();
-                  geoCache[loc] = data.length > 0 ? [parseFloat(data[0].lat), parseFloat(data[0].lon)] : 'NOT_FOUND';
-                  localStorage.setItem('tripGeoCache', JSON.stringify(geoCache));
-                  await new Promise((r) => setTimeout(r, 550));
-                } catch (e) {}
-              }
-              if (geoCache[loc] && geoCache[loc] !== 'NOT_FOUND') {
-                const tripsHere = trips.value.filter((t) => t.location === loc).sort(compareByNewestDate);
-                let popHtml = '<div class="font-sans text-xs min-w-[150px] p-1"><h6 class="text-primary-theme font-bold pb-1 mb-1 border-b border-slate-700">📍 ' + escapeHtml(loc) + '</h6>';
-                tripsHere.forEach((t) => {
-                  popHtml += '<div class="mb-1 text-slate-200 font-bold">• ' + escapeHtml(t.name) + ' <span class="text-[10px] text-slate-400 block">' + escapeHtml(formatDate(t.startDate)) + '</span></div>';
-                });
-                popHtml += '</div>';
-                L.marker(geoCache[loc]).addTo(markersLayer).bindPopup(popHtml);
-                loaded++;
-              }
+          // ===== 初始載入資料 =====
+          const loadLocalFallback = () => {
+            try {
+              const savedTrips = localStorage.getItem('tripRecords');
+              trips.value = savedTrips ? JSON.parse(savedTrips) : DEFAULT_SAMPLE_TRIPS;
+            } catch (e) {
+              trips.value = DEFAULT_SAMPLE_TRIPS;
             }
-            mapStatus.value = '地圖就緒！已標記 ' + loaded + ' 個足跡地點';
-            if (markersLayer.getLayers().length > 0) mapInstance.fitBounds(markersLayer.getBounds(), { padding: [36, 36], maxZoom: 12 });
-            setTimeout(() => mapInstance.invalidateSize(), 200);
+            try {
+              plans.value = JSON.parse(localStorage.getItem('tripPlans') || '[]');
+            } catch (e) {
+              plans.value = [];
+            }
           };
 
-          // ===== 捲動與全域事件 =====
+          const loadAllData = async () => {
+            isLoading.value = true;
+            loadingMsg.value = '同步旅程與預約資料中...';
+            try {
+              if (hasGasRuntime() || cloudApiUrl.value) {
+                const [tripRes, planRes] = await Promise.all([
+                  callBackend('getTripData'),
+                  callBackend('getPlanData').catch(() => [])
+                ]);
+                if (tripRes && tripRes.error) throw new Error(tripRes.error);
+                if (Array.isArray(tripRes)) {
+                  trips.value = tripRes.map((t, idx) => ({ ...t, id: t.id || 'trip_' + Date.now() + '_' + idx }));
+                  localStorage.setItem('tripRecords', JSON.stringify(trips.value));
+                }
+                if (Array.isArray(planRes)) {
+                  plans.value = planRes;
+                  localStorage.setItem('tripPlans', JSON.stringify(plans.value));
+                }
+                isCloudConnected.value = true;
+              } else {
+                isCloudConnected.value = false;
+                loadLocalFallback();
+              }
+            } catch (err) {
+              isCloudConnected.value = false;
+              loadLocalFallback();
+              if (err.message !== 'LOCAL_MODE') {
+                notify('暫無法連線雲端試算表，已顯示快取資料', 'error');
+              }
+            } finally {
+              isLoading.value = false;
+              startAutoCarousel();
+              nextTick(() => {
+                if (window.lucide) lucide.createIcons();
+              });
+            }
+          };
+
+          // ===== 捲動、外部點擊與 PWA 監聽 =====
           const showBackToTop = ref(false);
-          const handleScroll = () => { showBackToTop.value = window.scrollY > 280; };
-          const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+          const handleScroll = () => {
+            showBackToTop.value = window.scrollY > 280;
+          };
+          const scrollToTop = () => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          };
           const handleClickOutside = (e) => {
-            if (searchContainerRef.value && !searchContainerRef.value.contains(e.target)) isSearchFocused.value = false;
+            if (searchContainerRef.value && !searchContainerRef.value.contains(e.target)) {
+              isSearchFocused.value = false;
+            }
           };
           const handleBeforeInstallPrompt = (e) => {
             e.preventDefault();
@@ -3436,15 +3639,14 @@
           onMounted(() => {
             const loader = document.getElementById('initial-loader');
             if (loader) loader.style.display = 'none';
-            document.body.classList.toggle('font-sans-mode', fontStyle.value === 'sans');
+            if (fontStyle.value === 'sans') document.body.classList.add('font-sans-mode');
             document.body.dataset.tripFontSize = fontSize.value;
-            initPwaAssets();
+            setupDynamicPwaAssets();
             if (window.lucide) lucide.createIcons();
             window.addEventListener('scroll', handleScroll, { passive: true });
             document.addEventListener('click', handleClickOutside);
             window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-            loadData();
-            loadPlans();
+            loadAllData();
           });
 
           onUnmounted(() => {
@@ -3459,29 +3661,30 @@
             toasts, confirmState, resolveConfirm,
             themes, currentTheme, fontStyle, fontSize, showThemeModal, fabOpen,
             setTheme, setFontStyle, setFontSize,
-            getCategoryColor, getCategoryBadgeStyle, getCategoryFilterStyle,
+            getCategoryColor, getCategoryIcon, getCategoryBadgeStyle, getCategoryFilterStyle,
             cloudApiInput, isCloudConnected, saveCloudApiUrl, resetDefaultCloudUrl,
             deferredInstallPrompt, triggerPwaInstall,
             trips, plans, isLoading, loadingMsg,
             searchQuery, isSearchFocused, searchContainerRef, autocompleteSuggestions, applySuggestion,
-            selectedCategory, selectedYear, yearInput, onYearInput, stepYear, clearYearFilter, viewMode, setViewMode,
+            selectedCategory, selectedYear, viewMode, setViewMode,
             categories, availableYears, topCategoryName, filteredTrips, timelineGroups, uniqueLocationsCount,
             carouselTrips, currentSlide, isPlaying, isHovered, toggleCarousel, nextSlide, prevSlide, carouselLimit, saveCarouselLimit,
-            showAnalyticsModal, analyticsListRef, analyticsDrill, openAnalytics, selectAnalyticsDrill,
-            locationSummaryList, analyticsDrillTitle, analyticsDrillItems, openDrillItem,
             showDetailModal, currentTrip, viewDetail, openGoogleMaps,
             showEditModal, form, openEditModal, saveTrip, deleteTrip, handleFileUpload,
             showAlbumSettings, albumNamePattern, driveParentFolderInput, resolvedParentFolderId, driveSharePublic,
             customAlbumFolderName, isAlbumNameManuallyEdited, isCreatingAlbum, albumCreateFeedback, copiedAlbumName,
-            copyAlbumFolderName, saveAlbumSettings, applyAlbumPattern, resetAlbumFolderName, createDriveAlbumFolder,
-            PLAN_CATS, uid, showPlanModal, openPlanModal, openPlanEditor, planForm, planTab, activeDay,
-            convertingFromTripId, removeSourceTripOnSave,
-            sortedPlans, upcomingPlansCount, daysUntil, planProgress,
-            applyTemplate, newPlan, syncDays, mapSearch, toPocket, pickImage, savePlan, deletePlan, planToTrip, tripToPlan,
+            saveAlbumSettings, applyAlbumPattern, resetAlbumFolderName, copyAlbumFolderName, createDriveAlbumFolder,
             parsedUrls, isFacebookAlbum, albumLinkLabel, openAlbumLink,
+            photoSource, photoHasError, handlePhotoError, getPhotoStyle, formatDate,
+            showPlanModal, planForm, planTab, activeDay, PLAN_CATS, uid,
+            sortedPlans, upcomingPlansCount, daysUntil, planProgress,
+            convertingFromTripId, removeSourceTripOnSave,
+            openPlanModal, openPlanEditor, newPlan, applyTemplate, syncDays, mapSearch, toPocket, pickImage,
+            savePlan, deletePlan, planToTrip, tripToPlan,
+            showAnalyticsModal, analyticsDrill, analyticsListRef, locationSummaryList,
+            analyticsDrillTitle, analyticsDrillItems, openAnalytics, selectAnalyticsDrill, openDrillItem,
             showMapModal, openMap, mapStatus,
-            getPhotoStyle, photoSource, photoHasError, handlePhotoError,
-            formatDate, showBackToTop, scrollToTop
+            showBackToTop, scrollToTop
           };
         },
         updated() {

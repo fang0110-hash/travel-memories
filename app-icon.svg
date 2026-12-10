@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- 深炭綠與靛青漸層基底 (#212B2C -> #355F63 -> #334057) -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#212B2C" />
+      <stop offset="52%" stop-color="#355F63" />
+      <stop offset="100%" stop-color="#334057" />
+    </linearGradient>
+
+    <!-- 全息彩色光環漸層 (#F3DBDF, #EEE2B6, #91ACAD, #C5C3DF) -->
+    <linearGradient id="holoRing" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F3DBDF" />
+      <stop offset="33%" stop-color="#EEE2B6" />
+      <stop offset="66%" stop-color="#9EB5C3" />
+      <stop offset="100%" stop-color="#C5C3DF" />
+    </linearGradient>
+
+    <!-- 櫻粉與暖杏羅盤指針漸層 -->
+    <linearGradient id="needleNorth" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F3DBDF" />
+      <stop offset="100%" stop-color="#EECCD1" />
+    </linearGradient>
+    <linearGradient id="needleSouth" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#EEE2B6" />
+      <stop offset="100%" stop-color="#91ACAD" />
+    </linearGradient>
+
+    <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="8" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- 圓角矩形底板 -->
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bgGrad)" />
+  <rect x="24" y="24" width="464" height="464" rx="104" fill="none" stroke="url(#holoRing)" stroke-width="6" opacity="0.75" />
+
+  <!-- 遠山剪影與雲霧層次 -->
+  <path d="M56 356 L168 232 L254 316 L338 214 L456 356 L456 392 C456 428 428 456 392 456 L120 456 C84 456 56 428 56 392 Z" fill="#212B2C" opacity="0.55" />
+  <path d="M56 376 Q170 330 264 366 T456 356 L456 396 C456 430 430 456 396 456 L116 456 C82 456 56 430 56 396 Z" fill="#4F6665" opacity="0.45" />
+
+  <!-- 全息羅盤光圈 -->
+  <circle cx="256" cy="238" r="134" fill="rgba(255,255,255,0.06)" stroke="url(#holoRing)" stroke-width="10" filter="url(#softGlow)" />
+  <circle cx="256" cy="238" r="110" fill="none" stroke="#F3DBDF" stroke-width="2" stroke-dasharray="6 10" opacity="0.55" />
+
+  <!-- 羅盤指針（東北指向：櫻粉柔光 / 西南指向：暖杏霧青） -->
+  <polygon points="326,168 274,256 238,220" fill="url(#needleNorth)" />
+  <polygon points="186,308 238,220 274,256" fill="url(#needleSouth)" />
+
+  <!-- 中心亮光軸心 -->
+  <circle cx="256" cy="238" r="22" fill="#212B2C" stroke="#F3DBDF" stroke-width="5" />
+  <circle cx="256" cy="238" r="8" fill="#EEE2B6" />
+
+  <!-- 右上星芒點綴 -->
+  <path d="M388 106 L393 121 L408 126 L393 131 L388 146 L383 131 L368 126 L383 121 Z" fill="#F3DBDF" opacity="0.9" />
+  <circle cx="128" cy="134" r="5" fill="#EEE2B6" opacity="0.85" />
+</svg>

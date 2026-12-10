@@ -221,91 +221,158 @@
       }
 
       /* ==================================================
-         右下角固定全息光圈懸浮主按鈕 (Holographic Orb)
-         青藍・紫羅蘭・洋紅・粉橘 精準小光圈 + 1.5px 漸層邊框 + 主體亮光
+         右下角固定全息邊框懸浮主按鈕 (Holographic Conic Border + Multi-layer Outer Glow)
+         青藍 (Cyan)・紫羅蘭 (Violet)・洋紅 (Magenta)・微黃 (Warm Yellow)
          ================================================== */
-      @keyframes holoFlow {
-        0% { background-position: 0% 50%; }
-        50% { background-position: 100% 50%; }
-        100% { background-position: 0% 50%; }
+      @keyframes holoSpin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
       }
 
-      @keyframes orbBreathe {
+      @keyframes holoGlowPulse {
         0%, 100% {
+          opacity: 0.72;
           box-shadow:
-            0 0 10px rgba(56, 189, 248, 0.34),
-            0 0 18px rgba(168, 85, 247, 0.24),
-            0 0 24px rgba(236, 72, 153, 0.18),
-            0 8px 20px rgba(0, 0, 0, 0.5);
+            0 0 14px rgba(34, 211, 238, 0.42),
+            0 0 26px rgba(168, 85, 247, 0.30),
+            0 0 38px rgba(236, 72, 153, 0.22),
+            0 0 46px rgba(253, 224, 71, 0.14);
         }
         50% {
+          opacity: 0.94;
           box-shadow:
-            0 0 14px rgba(56, 189, 248, 0.48),
-            0 0 22px rgba(236, 72, 153, 0.32),
-            0 0 28px rgba(251, 146, 60, 0.22),
-            0 10px 24px rgba(0, 0, 0, 0.52);
+            0 0 18px rgba(34, 211, 238, 0.54),
+            0 0 32px rgba(236, 72, 153, 0.36),
+            0 0 46px rgba(168, 85, 247, 0.28),
+            0 0 54px rgba(253, 224, 71, 0.20);
         }
       }
 
-      .holo-orb-btn {
+      .holo-orb-shell {
         position: relative;
-        width: 56px;
-        height: 56px;
+        width: 58px;
+        height: 58px;
         border-radius: 9999px;
         display: flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
         border: none;
+        padding: 0;
+        background: transparent;
         outline: none;
-        background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.26) 0%, rgba(33, 43, 44, 0.82) 55%, rgba(20, 27, 30, 0.94) 100%);
-        animation: orbBreathe 3.8s ease-in-out infinite;
-        transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
         -webkit-tap-highlight-color: transparent;
+        transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
       }
 
-      /* 內層 1.5px 銳利全息亮邊框（不被毛玻璃模糊遮蓋） */
-      .holo-orb-btn::before {
-        content: '';
+      /* 外層模糊擴散光暈 (Outer Glow + Blur) */
+      .holo-orb-aura {
         position: absolute;
-        inset: -1.5px;
+        inset: -5px;
         border-radius: 9999px;
-        padding: 1.8px;
-        background: linear-gradient(125deg, #38BDF8, #A855F7, #EC4899, #FB923C, #38BDF8);
-        background-size: 240% 240%;
-        animation: holoFlow 5s linear infinite;
-        -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-        -webkit-mask-composite: xor;
-        mask-composite: exclude;
+        background: conic-gradient(from 0deg, #22D3EE, #A855F7, #EC4899, #FDE047, #38BDF8, #22D3EE);
+        filter: blur(12px);
+        animation: holoSpin 6.5s linear infinite, holoGlowPulse 3.6s ease-in-out infinite;
+        transition: inset 0.3s ease, filter 0.3s ease, opacity 0.3s ease;
         pointer-events: none;
+        z-index: 0;
       }
 
-      /* 中心亮光折射高光點 */
-      .holo-orb-btn::after {
-        content: '';
+      /* 銳利錐形漸層全息邊框 (Conic Holographic Border) */
+      .holo-orb-ring {
         position: absolute;
-        inset: 3px;
+        inset: 0;
         border-radius: 9999px;
-        background: radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.38) 0%, transparent 52%);
-        pointer-events: none;
-      }
-
-      .holo-orb-btn:hover {
-        transform: scale(1.06);
+        overflow: hidden;
+        padding: 2px;
         box-shadow:
-          0 0 16px rgba(56, 189, 248, 0.56),
-          0 0 26px rgba(168, 85, 247, 0.38),
-          0 0 34px rgba(236, 72, 153, 0.28),
+          0 0 10px rgba(34, 211, 238, 0.35),
+          0 0 20px rgba(236, 72, 153, 0.24),
+          0 8px 20px rgba(0, 0, 0, 0.5);
+        transition: box-shadow 0.28s ease;
+        z-index: 1;
+      }
+
+      .holo-orb-ring::before {
+        content: '';
+        position: absolute;
+        inset: -50%;
+        background: conic-gradient(
+          from 0deg,
+          #22D3EE 0deg,
+          #8B5CF6 90deg,
+          #EC4899 180deg,
+          #FDE047 265deg,
+          #38BDF8 320deg,
+          #22D3EE 360deg
+        );
+        animation: holoSpin 5.5s linear infinite;
+        pointer-events: none;
+      }
+
+      /* 主體毛玻璃內核與微光折射 */
+      .holo-orb-core {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 9999px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.28) 0%, rgba(28, 37, 40, 0.86) 52%, rgba(16, 23, 26, 0.96) 100%);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        z-index: 2;
+      }
+
+      .holo-orb-core::after {
+        content: '';
+        position: absolute;
+        inset: 2px;
+        border-radius: 9999px;
+        background: radial-gradient(circle at 28% 22%, rgba(255, 255, 255, 0.42) 0%, transparent 48%);
+        pointer-events: none;
+      }
+
+      /* 懸停時擴散光圈半徑並加速漸層旋轉 */
+      .holo-orb-shell:hover {
+        transform: scale(1.07);
+      }
+      .holo-orb-shell:hover .holo-orb-aura {
+        inset: -11px;
+        filter: blur(16px);
+        opacity: 1;
+        animation-duration: 2.2s, 2.2s;
+      }
+      .holo-orb-shell:hover .holo-orb-ring {
+        box-shadow:
+          0 0 18px rgba(34, 211, 238, 0.62),
+          0 0 34px rgba(168, 85, 247, 0.45),
+          0 0 48px rgba(236, 72, 153, 0.36),
+          0 0 60px rgba(253, 224, 71, 0.24),
           0 12px 26px rgba(0, 0, 0, 0.55);
       }
-      .holo-orb-btn:hover::before {
-        animation-duration: 2.2s;
+      .holo-orb-shell:hover .holo-orb-ring::before {
+        animation-duration: 1.8s;
       }
-      .holo-orb-btn:active {
+
+      /* 點擊按壓回饋 */
+      .holo-orb-shell:active {
         transform: scale(0.94);
-        box-shadow:
-          0 0 8px rgba(56, 189, 248, 0.4),
-          0 4px 12px rgba(0, 0, 0, 0.6);
+      }
+      .holo-orb-shell:active .holo-orb-aura {
+        inset: -3px;
+        filter: blur(8px);
+      }
+
+      /* 隱藏年份數字輸入框原生上下箭頭 */
+      input.year-num-input::-webkit-outer-spin-button,
+      input.year-num-input::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
+      input.year-num-input {
+        -moz-appearance: textfield;
       }
 
       /* 展開的旅行票券感膠囊按鈕 */
@@ -656,9 +723,9 @@
                     :key="idx"
                     type="button"
                     @click="applySuggestion(item)"
-                    class="w-full text-left px-3 py-2 rounded-xl text-xs flex items-center justify-between gap-2 hover:bg-black/30 text-slate-200 hover:text-primary-theme transition-colors group"
+                    class="w-full text-left px-3 py-2 rounded-xl text-xs flex items-center justify-between hover:bg-black/30 text-slate-200 hover:text-primary-theme transition-colors group"
                   >
-                    <div class="flex items-center gap-2 min-w-0">
+                    <div class="flex items-center gap-2.5 min-w-0">
                       <i :class="item.icon" class="text-theme-muted group-hover:text-primary-theme text-xs shrink-0"></i>
                       <span class="font-medium text-white truncate">{{ item.text }}</span>
                     </div>
@@ -668,18 +735,11 @@
               </div>
             </div>
 
-            <!-- 字級 / 字體 / 視圖切換（採用 flex-wrap，手機完全不溢出） -->
+            <!-- 字體 / 視圖切換（字級已移至主題設定） -->
             <div class="flex flex-wrap items-center gap-2 w-full xl:w-auto">
-              <div class="inline-flex items-center gap-0.5 p-1 rounded-2xl bg-theme-card border border-theme" role="group" aria-label="字級大小">
-                <span class="px-1.5 text-[10px] font-bold text-theme-muted whitespace-nowrap">字級</span>
-                <button type="button" @click="setFontSize('standard')" :class="fontSize === 'standard' ? 'btn-primary-glow font-bold' : 'text-theme-muted hover:text-white'" class="px-2 py-1 rounded-xl text-[10px] whitespace-nowrap transition-colors">標準</button>
-                <button type="button" @click="setFontSize('comfortable')" :class="fontSize === 'comfortable' ? 'btn-primary-glow font-bold' : 'text-theme-muted hover:text-white'" class="px-2 py-1 rounded-xl text-[10px] whitespace-nowrap transition-colors">舒適</button>
-                <button type="button" @click="setFontSize('large')" :class="fontSize === 'large' ? 'btn-primary-glow font-bold' : 'text-theme-muted hover:text-white'" class="px-2 py-1 rounded-xl text-[10px] whitespace-nowrap transition-colors">大字</button>
-              </div>
-
               <div class="inline-flex items-center gap-0.5 p-1 rounded-2xl bg-theme-card border border-theme" role="group" aria-label="切換字體">
-                <button type="button" @click="setFontStyle('serif')" :class="fontStyle === 'serif' ? 'btn-primary-glow font-bold' : 'text-theme-muted hover:text-white'" class="px-2.5 py-1 rounded-xl text-[10px] whitespace-nowrap transition-colors">宋體</button>
-                <button type="button" @click="setFontStyle('sans')" :class="fontStyle === 'sans' ? 'btn-primary-glow font-bold' : 'text-theme-muted hover:text-white'" class="px-2.5 py-1 rounded-xl text-[10px] whitespace-nowrap transition-colors">黑體</button>
+                <button type="button" @click="setFontStyle('serif')" :class="fontStyle === 'serif' ? 'btn-primary-glow font-bold' : 'text-theme-muted hover:text-white'" class="px-2.5 py-1.5 rounded-xl text-[11px] whitespace-nowrap transition-colors">宋體</button>
+                <button type="button" @click="setFontStyle('sans')" :class="fontStyle === 'sans' ? 'btn-primary-glow font-bold' : 'text-theme-muted hover:text-white'" class="px-2.5 py-1.5 rounded-xl text-[11px] whitespace-nowrap transition-colors">黑體</button>
               </div>
 
               <div class="inline-flex flex-wrap items-center gap-0.5 p-1 rounded-2xl bg-theme-card border border-theme" role="group" aria-label="切換瀏覽方式">
@@ -699,43 +759,70 @@
             </div>
           </div>
 
-          <!-- 分類辨識色標籤 & 年份篩選（RWD 自動換行，零左右滑動） -->
-          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <!-- 分類辨識色標籤（單行不換行＋精緻彩色邊框） & 年份數字輸入框 -->
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 min-w-0">
+            <div class="flex flex-nowrap items-center gap-2 overflow-x-auto scrollbar-none min-w-0 flex-1 py-0.5">
               <button
                 v-for="(count, cat) in categories"
                 :key="cat"
                 type="button"
                 @click="selectedCategory = cat"
-                class="px-3 py-1.5 rounded-full text-xs transition-all whitespace-nowrap flex items-center gap-1.5 border"
+                class="shrink-0 px-3 py-1.5 rounded-xl text-xs transition-all whitespace-nowrap flex items-center gap-1.5 border-[1.5px]"
                 :style="getCategoryFilterStyle(cat, selectedCategory === cat)"
               >
-                <span v-if="cat !== '全部'" class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: getCategoryColor(cat) }"></span>
+                <span v-if="cat !== '全部'" class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: selectedCategory === cat ? '#212B2C' : getCategoryColor(cat) }"></span>
                 <span class="font-semibold">{{ cat }}</span>
-                <span class="px-1.5 py-0.5 rounded-md text-[10px] bg-black/25">{{ count }}</span>
+                <span class="px-1.5 py-0.5 rounded-md text-[10px]" :class="selectedCategory === cat ? 'bg-black/20 text-[#212B2C] font-bold' : 'bg-black/30 text-slate-200'">{{ count }}</span>
               </button>
             </div>
 
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span class="text-xs font-bold text-theme-muted mr-1 whitespace-nowrap"><i class="far fa-clock mr-1"></i>年份</span>
-              <button
-                type="button"
-                @click="selectedYear = '全部'"
-                :class="selectedYear === '全部' ? 'font-bold btn-primary-glow border-transparent' : 'bg-theme-card text-slate-300 border-theme hover:bg-theme-card-hover'"
-                class="px-2.5 py-1 rounded-full text-xs border transition-colors whitespace-nowrap"
-              >
-                全部
-              </button>
-              <button
-                v-for="year in availableYears"
-                :key="year"
-                type="button"
-                @click="selectedYear = year"
-                :class="selectedYear === year ? 'font-bold btn-primary-glow border-transparent' : 'bg-theme-card text-slate-300 border-theme hover:bg-theme-card-hover'"
-                class="px-2.5 py-1 rounded-full text-xs border transition-colors whitespace-nowrap"
-              >
-                {{ year }}
-              </button>
+            <!-- 年份數字輸入框（含 - / + 步進控制與清除鍵） -->
+            <div class="flex items-center gap-2 shrink-0 self-start md:self-auto">
+              <div class="inline-flex items-center justify-between bg-theme-card border border-theme focus-within:border-primary-theme rounded-xl px-1.5 py-1 shadow-inner transition-colors min-w-[178px]">
+                <button
+                  type="button"
+                  @click="stepYear(-1)"
+                  class="w-7 h-7 rounded-lg hover:bg-white/10 active:scale-90 text-slate-200 hover:text-white flex items-center justify-center transition-all shrink-0"
+                  title="前一年"
+                  aria-label="前一年"
+                >
+                  <i class="fas fa-minus text-[11px]"></i>
+                </button>
+
+                <div class="flex items-center justify-center gap-1 px-2 min-w-0">
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    maxlength="4"
+                    v-model="yearInput"
+                    @input="onYearInput"
+                    placeholder="全部"
+                    aria-label="篩選年份"
+                    class="year-num-input w-[54px] text-center bg-black/30 focus:bg-black/50 border border-transparent focus:border-primary-theme/60 rounded-md px-1 py-0.5 text-xs font-bold text-white placeholder-slate-400 outline-none transition-colors"
+                  />
+                  <span class="text-xs text-theme-muted font-medium select-none">年</span>
+                  <button
+                    v-if="selectedYear !== '全部'"
+                    type="button"
+                    @click="clearYearFilter"
+                    class="w-4 h-4 rounded-full bg-white/10 hover:bg-white/25 text-slate-200 flex items-center justify-center text-[9px] ml-0.5 transition-colors"
+                    title="顯示全部年份"
+                    aria-label="清除年份篩選"
+                  >
+                    <i class="fas fa-times"></i>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  @click="stepYear(1)"
+                  class="w-7 h-7 rounded-lg hover:bg-white/10 active:scale-90 text-slate-200 hover:text-white flex items-center justify-center transition-all shrink-0"
+                  title="後一年"
+                  aria-label="後一年"
+                >
+                  <i class="fas fa-plus text-[11px]"></i>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -1004,19 +1091,24 @@
           <i class="fas fa-chevron-up text-sm"></i>
         </button>
 
-        <!-- 主體全息光圈膠囊圖示按鈕 -->
+        <!-- 主體全息邊框＋多層外發光懸浮按鈕 -->
         <button
           type="button"
           @click="fabOpen = !fabOpen"
-          class="holo-orb-btn"
+          class="holo-orb-shell"
           :aria-expanded="fabOpen"
           aria-label="開啟旅程功能選單"
           title="旅程功能選單"
         >
-          <i
-            class="fas text-xl text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.75)] transition-transform duration-300"
-            :class="fabOpen ? 'fa-times rotate-90' : 'fa-compass'"
-          ></i>
+          <span class="holo-orb-aura" aria-hidden="true"></span>
+          <span class="holo-orb-ring" aria-hidden="true">
+            <span class="holo-orb-core">
+              <i
+                class="fas text-xl text-white drop-shadow-[0_0_10px_rgba(255,255,255,0.85)] transition-transform duration-300"
+                :class="fabOpen ? 'fa-times rotate-90' : 'fa-compass'"
+              ></i>
+            </span>
+          </span>
         </button>
       </div>
 
@@ -1328,6 +1420,42 @@
                   <div class="flex items-center justify-between mb-1"><span class="font-sans font-bold text-white text-sm">現代無襯線・極簡幾何</span><i v-if="fontStyle === 'sans'" class="fas fa-check text-primary-theme text-xs"></i></div>
                   <p class="text-xs text-theme-muted font-sans">「清水斷崖獨木舟迎曙光，三代同堂歡笑。」</p>
                 </div>
+              </div>
+            </div>
+
+            <!-- 閱讀字級設定（自工具列移入） -->
+            <div>
+              <label class="text-xs font-bold uppercase tracking-wider text-slate-200 flex items-center gap-2 mb-3">
+                <i class="fas fa-text-height text-primary-theme"></i> 閱讀字級大小
+              </label>
+              <div class="grid grid-cols-3 gap-2.5">
+                <button
+                  type="button"
+                  @click="setFontSize('standard')"
+                  :class="fontSize === 'standard' ? 'border-primary-theme bg-black/40 ring-2 ring-primary-theme/40 text-white' : 'border-theme bg-black/20 hover:bg-black/35 text-slate-300'"
+                  class="p-3 rounded-2xl border transition-all text-center flex flex-col items-center gap-1"
+                >
+                  <span class="text-sm font-bold">標準</span>
+                  <span class="text-[11px] text-theme-muted">精巧緊湊</span>
+                </button>
+                <button
+                  type="button"
+                  @click="setFontSize('comfortable')"
+                  :class="fontSize === 'comfortable' ? 'border-primary-theme bg-black/40 ring-2 ring-primary-theme/40 text-white' : 'border-theme bg-black/20 hover:bg-black/35 text-slate-300'"
+                  class="p-3 rounded-2xl border transition-all text-center flex flex-col items-center gap-1"
+                >
+                  <span class="text-base font-bold">舒適</span>
+                  <span class="text-[11px] text-theme-muted">推薦閱讀</span>
+                </button>
+                <button
+                  type="button"
+                  @click="setFontSize('large')"
+                  :class="fontSize === 'large' ? 'border-primary-theme bg-black/40 ring-2 ring-primary-theme/40 text-white' : 'border-theme bg-black/20 hover:bg-black/35 text-slate-300'"
+                  class="p-3 rounded-2xl border transition-all text-center flex flex-col items-center gap-1"
+                >
+                  <span class="text-lg font-bold">大字</span>
+                  <span class="text-[11px] text-theme-muted">輕鬆不費眼</span>
+                </button>
               </div>
             </div>
 
@@ -2003,29 +2131,30 @@
           const ctx = canvas.getContext('2d');
           if (!ctx) return;
 
-          // 深炭青漸層底板
           const bg = ctx.createLinearGradient(0, 0, 512, 512);
           bg.addColorStop(0, '#212B2C');
           bg.addColorStop(0.55, '#355F63');
           bg.addColorStop(1, '#334057');
           ctx.fillStyle = bg;
-          ctx.beginPath();
-          ctx.roundRect(12, 12, 488, 488, 110);
-          ctx.fill();
+          if (ctx.roundRect) {
+            ctx.beginPath();
+            ctx.roundRect(12, 12, 488, 488, 110);
+            ctx.fill();
+          } else {
+            ctx.fillRect(12, 12, 488, 488);
+          }
 
-          // 全息彩色外環
           const holo = ctx.createLinearGradient(0, 0, 512, 512);
           holo.addColorStop(0, '#38BDF8');
           holo.addColorStop(0.35, '#A855F7');
           holo.addColorStop(0.7, '#EC4899');
-          holo.addColorStop(1, '#FB923C');
+          holo.addColorStop(1, '#FDE047');
           ctx.strokeStyle = holo;
           ctx.lineWidth = 10;
           ctx.beginPath();
           ctx.arc(256, 242, 134, 0, Math.PI * 2);
           ctx.stroke();
 
-          // 羅盤指針（櫻粉 + 暖杏）
           ctx.fillStyle = '#F3DBDF';
           ctx.beginPath();
           ctx.moveTo(330, 168);
@@ -2105,7 +2234,7 @@
             if (r) r(val);
           };
 
-          // ===== 主題與字型設定 =====
+          // ===== 主題、字型與瀏覽模式設定 =====
           const themes = themeData;
           const savedThemeKey = localStorage.getItem('tripTheme');
           const currentTheme = ref(themes[savedThemeKey] ? savedThemeKey : 'calm_sakura');
@@ -2113,6 +2242,9 @@
           const validFontSizes = ['standard', 'comfortable', 'large'];
           const savedFontSize = localStorage.getItem('tripFontSize');
           const fontSize = ref(validFontSizes.includes(savedFontSize) ? savedFontSize : 'comfortable');
+          const validViewModes = ['article', 'grid', 'timeline', 'list'];
+          const savedViewMode = localStorage.getItem('tripViewMode');
+          const viewMode = ref(validViewModes.includes(savedViewMode) ? savedViewMode : 'grid');
           const showThemeModal = ref(false);
           const fabOpen = ref(false);
 
@@ -2138,6 +2270,13 @@
             document.body.dataset.tripFontSize = size;
           };
 
+          const setViewMode = (mode) => {
+            if (!validViewModes.includes(mode)) return;
+            viewMode.value = mode;
+            localStorage.setItem('tripViewMode', mode);
+            nextTick(() => window.lucide && lucide.createIcons());
+          };
+
           // ===== 分類辨識色工具 =====
           const getCategoryColor = (cat) => CATEGORY_COLORS[cat] || '#9EB5C3';
           const getCategoryBadgeStyle = (cat) => {
@@ -2147,13 +2286,31 @@
           const getCategoryFilterStyle = (cat, active) => {
             if (cat === '全部') {
               return active
-                ? { backgroundColor: 'var(--color-primary)', color: 'var(--color-primary-text)', borderColor: 'transparent' }
-                : { backgroundColor: 'var(--color-card)', color: 'var(--color-textmain)', borderColor: 'var(--color-borderline)' };
+                ? {
+                    backgroundColor: 'var(--color-primary)',
+                    color: 'var(--color-primary-text)',
+                    borderColor: 'var(--color-primary)',
+                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.28)'
+                  }
+                : {
+                    backgroundColor: 'rgba(0, 0, 0, 0.22)',
+                    color: 'var(--color-textmain)',
+                    borderColor: 'var(--color-borderline)'
+                  };
             }
             const c = getCategoryColor(cat);
             return active
-              ? { backgroundColor: c, color: '#212B2C', borderColor: c }
-              : { backgroundColor: 'var(--color-card)', color: 'var(--color-textmain)', borderColor: 'var(--color-borderline)' };
+              ? {
+                  backgroundColor: c,
+                  color: '#212B2C',
+                  borderColor: c,
+                  boxShadow: '0 0 0 1px ' + c + ', 0 4px 12px rgba(0, 0, 0, 0.3)'
+                }
+              : {
+                  backgroundColor: c + '14',
+                  color: 'var(--color-textmain)',
+                  borderColor: c + '88'
+                };
           };
 
           // ===== 雲端 API 與 PWA 安裝 =====
@@ -2226,15 +2383,29 @@
           const searchContainerRef = ref(null);
           const selectedCategory = ref('全部');
           const selectedYear = ref('全部');
+          const yearInput = ref('');
 
-          const validViewModes = ['article', 'grid', 'timeline', 'list'];
-          const savedViewMode = localStorage.getItem('tripViewMode');
-          const viewMode = ref(validViewModes.includes(savedViewMode) ? savedViewMode : 'grid');
-          const setViewMode = (mode) => {
-            if (!validViewModes.includes(mode)) return;
-            viewMode.value = mode;
-            localStorage.setItem('tripViewMode', mode);
-            nextTick(() => window.lucide && lucide.createIcons());
+          const onYearInput = () => {
+            const digits = String(yearInput.value || '').replace(/\D/g, '').slice(0, 4);
+            yearInput.value = digits;
+            selectedYear.value = digits ? digits : '全部';
+          };
+
+          const stepYear = (delta) => {
+            let currentNum = parseInt(yearInput.value, 10);
+            if (isNaN(currentNum)) {
+              const latest = availableYears.value.length ? parseInt(availableYears.value[0], 10) : new Date().getFullYear();
+              currentNum = isNaN(latest) ? new Date().getFullYear() : latest;
+            } else {
+              currentNum = Math.min(2100, Math.max(1900, currentNum + delta));
+            }
+            yearInput.value = String(currentNum);
+            selectedYear.value = String(currentNum);
+          };
+
+          const clearYearFilter = () => {
+            yearInput.value = '';
+            selectedYear.value = '全部';
           };
 
           const showDetailModal = ref(false);
@@ -2274,6 +2445,10 @@
               .filter((t) => Boolean(t.photo))
               .sort(compareByNewestDate)
               .slice(0, carouselLimit.value);
+          });
+
+          watch(carouselTrips, (list) => {
+            if (currentSlide.value >= list.length) currentSlide.value = 0;
           });
 
           const saveCarouselLimit = () => {
@@ -2442,7 +2617,7 @@
             nextTick(() => {
               const pieCanvas = document.getElementById('categoryPieChart');
               const barCanvas = document.getElementById('yearlyBarChart');
-              if (!pieCanvas || !barCanvas) return;
+              if (!pieCanvas || !barCanvas || typeof Chart === 'undefined') return;
 
               const tCfg = themes[currentTheme.value] || themes.calm_sakura;
               const catCounts = {};
@@ -2759,7 +2934,11 @@
               }
             } catch (e) {
               const saved = localStorage.getItem('tripRecords');
-              trips.value = saved ? JSON.parse(saved) : DEFAULT_SAMPLE_TRIPS;
+              try {
+                trips.value = saved ? JSON.parse(saved) : DEFAULT_SAMPLE_TRIPS;
+              } catch (parseErr) {
+                trips.value = DEFAULT_SAMPLE_TRIPS;
+              }
               notify('雲端讀取異常，暫以本機快取顯示：' + (e.message || e), 'error');
             } finally {
               isLoading.value = false;
@@ -3027,7 +3206,6 @@
               else plans.value.unshift(JSON.parse(JSON.stringify(f)));
               if (!isCloudConnected.value) localStorage.setItem('tripPlans', JSON.stringify(plans.value));
 
-              // 若為既有回憶轉換且勾選自動移除原紀錄
               if (convertingFromTripId.value && removeSourceTripOnSave.value) {
                 await deleteTrip(convertingFromTripId.value, true);
                 convertingFromTripId.value = null;
@@ -3286,7 +3464,7 @@
             deferredInstallPrompt, triggerPwaInstall,
             trips, plans, isLoading, loadingMsg,
             searchQuery, isSearchFocused, searchContainerRef, autocompleteSuggestions, applySuggestion,
-            selectedCategory, selectedYear, viewMode, setViewMode,
+            selectedCategory, selectedYear, yearInput, onYearInput, stepYear, clearYearFilter, viewMode, setViewMode,
             categories, availableYears, topCategoryName, filteredTrips, timelineGroups, uniqueLocationsCount,
             carouselTrips, currentSlide, isPlaying, isHovered, toggleCarousel, nextSlide, prevSlide, carouselLimit, saveCarouselLimit,
             showAnalyticsModal, analyticsListRef, analyticsDrill, openAnalytics, selectAnalyticsDrill,

@@ -2085,82 +2085,11 @@
 
       const uid = () => Math.random().toString(36).slice(2, 9);
 
-      // 產生 512x512 高解析 PNG 圖示供 iOS/Android PWA 安裝使用
+      // 自動讀取上方 <link rel="icon"> 的新圖片，產生 PWA Manifest
       function setupDynamicPwaAssets() {
         try {
-          const canvas = document.createElement('canvas');
-          canvas.width = 512;
-          canvas.height = 512;
-          const ctx = canvas.getContext('2d');
-          if (!ctx) return;
-
-          const grad = ctx.createLinearGradient(0, 0, 512, 512);
-          grad.addColorStop(0, '#212B2C');
-          grad.addColorStop(0.55, '#355F63');
-          grad.addColorStop(1, '#334057');
-          ctx.fillStyle = grad;
-          ctx.fillRect(0, 0, 512, 512);
-
-          // 遠山剪影
-          ctx.fillStyle = 'rgba(33, 43, 44, 0.58)';
-          ctx.beginPath();
-          ctx.moveTo(0, 380);
-          ctx.lineTo(155, 240);
-          ctx.lineTo(252, 325);
-          ctx.lineTo(355, 220);
-          ctx.lineTo(512, 380);
-          ctx.lineTo(512, 512);
-          ctx.lineTo(0, 512);
-          ctx.closePath();
-          ctx.fill();
-
-          // 全息羅盤光環
-          const ringGrad = ctx.createLinearGradient(110, 110, 400, 390);
-          ringGrad.addColorStop(0, '#F3DBDF');
-          ringGrad.addColorStop(0.35, '#EEE2B6');
-          ringGrad.addColorStop(0.7, '#9EB5C3');
-          ringGrad.addColorStop(1, '#C5C3DF');
-          ctx.strokeStyle = ringGrad;
-          ctx.lineWidth = 14;
-          ctx.beginPath();
-          ctx.arc(256, 240, 134, 0, Math.PI * 2);
-          ctx.stroke();
-
-          // 羅盤指針（東北）
-          ctx.fillStyle = '#F3DBDF';
-          ctx.beginPath();
-          ctx.moveTo(328, 168);
-          ctx.lineTo(276, 258);
-          ctx.lineTo(238, 220);
-          ctx.closePath();
-          ctx.fill();
-
-          // 羅盤指針（西南）
-          ctx.fillStyle = '#EEE2B6';
-          ctx.beginPath();
-          ctx.moveTo(184, 312);
-          ctx.lineTo(238, 220);
-          ctx.lineTo(276, 258);
-          ctx.closePath();
-          ctx.fill();
-
-          // 中心軸
-          ctx.fillStyle = '#212B2C';
-          ctx.strokeStyle = '#F3DBDF';
-          ctx.lineWidth = 6;
-          ctx.beginPath();
-          ctx.arc(256, 240, 22, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.fillStyle = '#EEE2B6';
-          ctx.beginPath();
-          ctx.arc(256, 240, 8, 0, Math.PI * 2);
-          ctx.fill();
-
-          const pngDataUrl = canvas.toDataURL('image/png');
-          const appleLink = document.getElementById('dynamic-apple-icon');
-          if (appleLink) appleLink.href = pngDataUrl;
+          const iconEl = document.querySelector('link[rel="icon"]');
+          const iconUrl = iconEl ? iconEl.href : new URL('./icon.png', window.location.href).href;
 
           const manifest = {
             name: '旅の記錄 - 旅行回憶與預約行程',
@@ -2171,8 +2100,7 @@
             background_color: '#182122',
             theme_color: '#212B2C',
             icons: [
-              { src: pngDataUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
-              { src: './app-icon.svg', sizes: 'any', type: 'image/svg+xml' }
+              { src: iconUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
             ]
           };
           const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
@@ -2181,7 +2109,6 @@
           if (manifestEl) manifestEl.href = manifestUrl;
         } catch (e) {}
       }
-
       const SpotEditor = {
         props: ['spot', 'src', 'allowPocket'],
         emits: ['remove', 'pocket', 'photo'],

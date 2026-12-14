@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>旅の記錄</title>
-    <meta name="description" content="旅行回憶日誌" />
+    <meta name="description" content="精美典雅的旅行回憶日誌、預約行程規劃、Bento Grid 足跡數據、高清晰輪播與足跡地圖" />
     <meta name="theme-color" content="#212B2C" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -228,7 +228,11 @@
       .bg-accent-soft { background-color: var(--color-accent-soft); }
 
       /* 淺色主題全域高對比自適應覆寫 */
-      html.light-mode .text-white { color: #212B2C !important; }
+      html.light-mode .text-white,
+      html.light-mode h1,
+      html.light-mode h2,
+      html.light-mode h3,
+      html.light-mode h4 { color: #212B2C !important; }
       html.light-mode .text-slate-100, html.light-mode .text-slate-200 { color: #263335 !important; }
       html.light-mode .text-slate-300 { color: #3D4E52 !important; }
       html.light-mode .bg-black\/20, html.light-mode .bg-black\/25, html.light-mode .bg-black\/30, html.light-mode .bg-black\/35, html.light-mode .bg-black\/40 {
@@ -236,7 +240,8 @@
       }
       html.light-mode input, html.light-mode select, html.light-mode textarea { color: #212B2C !important; }
       html.light-mode input::placeholder, html.light-mode textarea::placeholder { color: #6B7B80 !important; }
-      html.light-mode section .text-white { color: #FFFFFF !important; }
+      html.light-mode section.bg-black .text-white,
+      html.light-mode section.bg-black h2 { color: #FFFFFF !important; }
       html.light-mode .btn-primary-glow, html.light-mode .btn-primary-glow * { color: var(--color-primary-text) !important; }
       html.light-mode .travel-pill span:first-child { color: #F7F3F4 !important; }
 
@@ -606,13 +611,27 @@
         <!-- 視圖 3：時光軸 (Timeline) -->
         <div v-if="viewMode === 'timeline'" class="max-w-5xl mx-auto">
           <section v-for="group in timelineGroups" :key="group.year" class="mb-8">
-            <div class="inline-flex items-center gap-2 px-4 py-1.5 mb-4 rounded-full bg-theme-card border border-theme text-primary-theme font-bold text-sm">{{ group.year }} 年</div>
-            <div class="space-y-3.5">
-              <article v-for="trip in group.items" :key="trip.id" @click="viewDetail(trip)" class="card-glow p-3.5 cursor-pointer flex items-center gap-3.5">
-                <div class="min-w-0 flex-1">
-                  <div class="text-xs text-primary-theme">{{ formatDate(trip.startDate) }} · {{ trip.category }}</div>
-                  <h3 class="font-bold text-white truncate">{{ trip.name }}</h3>
+            <div class="sticky top-[72px] z-10 inline-flex items-center gap-2 px-4 py-1.5 mb-4 rounded-full bg-theme-card border border-theme shadow-md text-primary-theme font-bold text-sm">
+              <i class="far fa-clock"></i><span>{{ group.year }} 年</span>
+              <span class="text-[11px] text-theme-muted font-normal">{{ group.items.length }} 趟旅程</span>
+            </div>
+            <div class="relative ml-2.5 sm:ml-5 pl-5 sm:pl-8 border-l-2 border-theme space-y-3.5">
+              <article v-for="trip in group.items" :key="trip.id" @click="viewDetail(trip)" class="card-glow group relative p-3 sm:p-4 cursor-pointer flex items-center gap-3 sm:gap-4 min-w-0">
+                <span class="absolute -left-[28px] sm:-left-[41px] top-1/2 -translate-y-1/2 w-3 h-3 rounded-full ring-4 ring-theme-main" :style="{ backgroundColor: getCategoryColor(trip.category) }"></span>
+                <div class="w-16 h-16 sm:w-24 sm:h-20 rounded-xl overflow-hidden bg-black/40 shrink-0 flex items-center justify-center">
+                  <img v-if="trip.photo && !photoHasError(trip.photo)" :src="photoSource(trip.photo)" @error="handlePhotoError($event, trip.photo)" :alt="trip.name" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform" :style="getPhotoStyle(trip)" />
+                  <i v-else class="fas fa-camera text-slate-500"></i>
                 </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-theme-muted mb-1">
+                    <span class="text-primary-theme font-semibold"><i class="far fa-calendar-alt mr-1"></i>{{ formatDate(trip.startDate) }}</span>
+                    <span v-if="trip.category" class="px-2 py-0.5 rounded-full text-[10px] font-bold" :style="getCategoryBadgeStyle(trip.category)">{{ trip.category }}</span>
+                    <span v-if="trip.mood">{{ trip.mood }}</span>
+                  </div>
+                  <h3 class="view-trip-title text-sm sm:text-base font-bold text-white truncate group-hover:text-primary-theme transition-colors">{{ trip.name }}</h3>
+                  <p class="text-xs text-theme-muted truncate mt-0.5"><i class="fas fa-map-marker-alt text-[#9EB5C3] mr-1"></i>{{ trip.location || '無地點記錄' }}</p>
+                </div>
+                <i class="fas fa-chevron-right text-theme-muted text-xs shrink-0"></i>
               </article>
             </div>
           </section>
@@ -620,10 +639,18 @@
 
         <!-- 視圖 4：清單 (List) -->
         <div v-if="viewMode === 'list'" class="flex flex-col gap-3.5">
-          <article v-for="trip in filteredTrips" :key="trip.id" @click="viewDetail(trip)" class="card-glow p-3.5 cursor-pointer flex items-center gap-3.5">
+          <article v-for="trip in filteredTrips" :key="trip.id" @click="viewDetail(trip)" class="card-glow group p-3 sm:p-3.5 cursor-pointer flex items-center gap-3.5 min-w-0" :style="{ borderLeftWidth: '4px', borderLeftColor: getCategoryColor(trip.category) }">
+            <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden bg-black/40 flex-shrink-0 flex items-center justify-center">
+              <img v-if="trip.photo && !photoHasError(trip.photo)" :src="photoSource(trip.photo)" @error="handlePhotoError($event, trip.photo)" loading="lazy" class="w-full h-full object-cover" :style="getPhotoStyle(trip)" />
+              <i v-else class="fas fa-camera text-slate-500"></i>
+            </div>
             <div class="min-w-0 flex-1">
-              <h3 class="font-bold text-white truncate">{{ trip.name }}</h3>
-              <div class="text-xs text-theme-muted">{{ formatDate(trip.startDate) }} · {{ trip.location }}</div>
+              <div class="flex items-center gap-1.5 mb-1">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full" :style="getCategoryBadgeStyle(trip.category)">{{ trip.category || '一般' }}</span>
+                <span class="text-xs text-theme-muted">{{ formatDate(trip.startDate) }}</span>
+              </div>
+              <h3 class="view-trip-title text-sm sm:text-base font-bold text-white truncate font-serif-tc">{{ trip.name }}</h3>
+              <div class="text-xs text-theme-muted truncate mt-0.5"><i class="fas fa-map-marker-alt text-[#9EB5C3] mr-1"></i>{{ trip.location || '無地點記錄' }}</div>
             </div>
           </article>
         </div>
@@ -830,9 +857,21 @@
           </div>
 
           <div v-if="!planForm" class="p-4 sm:p-5 overflow-y-auto overflow-x-hidden space-y-4 flex-1">
-            <div class="flex flex-wrap gap-2 items-center">
-              <span class="text-xs text-theme-muted font-bold">新增預約模板：</span>
-              <button v-for="c in PLAN_CATS" :key="c" type="button" @click="newPlan(c)" class="px-3.5 py-1.5 rounded-full text-xs font-bold shadow" :style="getCategoryBadgeStyle(c)">＋ {{ c }}</button>
+            <div class="flex flex-wrap gap-2 items-center justify-between">
+              <div class="flex flex-wrap gap-2 items-center">
+                <span class="text-xs text-theme-muted font-bold">新增預約模板：</span>
+                <button v-for="c in PLAN_CATS" :key="c" type="button" @click="newPlan(c)" class="px-3.5 py-1.5 rounded-full text-xs font-bold shadow" :style="getCategoryBadgeStyle(c)">＋ {{ c }}</button>
+              </div>
+              <button type="button" @click="loadAllData(true)" class="px-3 py-1.5 rounded-xl bg-black/25 hover:bg-black/40 border border-theme text-xs text-primary-theme font-bold flex items-center gap-1.5">
+                <i class="fas fa-rotate"></i> 重新同步試算表
+              </button>
+            </div>
+            <div v-if="plans.length === 0" class="rounded-2xl border border-dashed border-theme p-8 text-center space-y-2">
+              <p class="text-sm font-bold text-white">目前尚未讀取到試算表內的「預約行程」</p>
+              <p class="text-xs text-theme-muted leading-relaxed">
+                若你在 Google 試算表已有資料但未顯示，請至 Google Apps Script 編輯器點擊<br/>
+                <strong class="text-primary-theme">「部署 ➔ 管理部署作業 ➔ 編輯（鉛筆）➔ 版本選『建立新版本』➔ 部署」</strong>，再按右上角「重新同步試算表」即可！
+              </p>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               <article v-for="p in sortedPlans" :key="p.id" @click="openPlanEditor(p)" class="card-glow p-4 cursor-pointer min-w-0" :style="{ borderLeftWidth: '4px', borderLeftColor: getCategoryColor(p.category) }">
@@ -1328,35 +1367,87 @@
             notify('預約行程已儲存！');
             try { await callBackend('savePlanRecord', payload); } catch (e) {}
           };
+
           const deletePlan = async (id) => {
+            const ok = await askConfirm('刪除預約行程', '確定要刪除這筆預約行程嗎？', { danger: true, confirmText: '確認刪除' });
+            if (!ok) return;
             plans.value = plans.value.filter((p) => p.id !== id);
             localStorage.setItem('tripPlans', JSON.stringify(plans.value));
             planForm.value = null;
-            notify('已刪除預約');
+            notify('已刪除預約行程');
             try { await callBackend('deletePlanRecord', id); } catch (e) {}
           };
 
-          const getJItemTypeLabel = (t) => ({ spot: '景點', food: '美食', hotel: '住宿', transport: '交通', flight: '航班' }[t] || '景點');
-          const filteredJDayItems = computed(() => (planForm.value?.days?.[activeDay.value]?.items || []));
-          const openJItemModal = (item) => {
-            jItemForm.value = item ? { ...item, isEdit: true } : { id: uid(), type: 'spot', time: '09:00', title: '', tip: '', flDepIata: '', flArrIata: '', flArrTime: '12:00', flPnr: '', isEdit: false };
-            showJItemModal.value = true;
-          };
+          const filteredJDayItems = computed(() => {
+            const d = planForm.value?.days?.[activeDay.value];
+            return d ? [...(d.items || [])].sort((a, b) => (a.time || '').localeCompare(b.time || '')) : [];
+          });
+
+          const getJItemTypeLabel = (type) => ({ spot: '景點', food: '美食', transport: '交通', flight: '航班', hotel: '住宿' }[type] || '行程');
+
           const syncFlightsToPlanInfo = () => {
-            if (!planForm.value) return;
-            const flights = [];
-            (planForm.value.days || []).forEach((d) => (d.items || []).forEach((it) => {
-              if (it.type === 'flight') flights.push(`${d.date.slice(5)} ${it.flDepIata || ''} ${it.time || ''} ➔ ${it.flArrIata || ''} ${it.flArrTime || ''} (${it.flPnr || ''})`.trim());
-            }));
-            if (flights.length && planForm.value.info) {
-              const outF = planForm.value.info.find((x) => x.label === '去程航班');
-              if (outF) { outF.value = flights[0]; outF.done = true; }
-              if (flights.length > 1) {
-                const retF = planForm.value.info.find((x) => x.label === '回程航班');
-                if (retF) { retF.value = flights[flights.length - 1]; retF.done = true; }
-              }
+            if (!planForm.value || !Array.isArray(planForm.value.info)) return;
+            const flights = (planForm.value.days || []).flatMap((d) =>
+              (d.items || []).filter((it) => it.type === 'flight').map((it) => ({ date: d.date, item: it }))
+            );
+            if (!flights.length) return;
+            const formatFlightSummary = (entry) => {
+              const it = entry.item;
+              const datePart = entry.date ? entry.date.slice(5) + ' ' : '';
+              const routePart = (it.flDepIata || it.flArrIata)
+                ? `${it.flDepIata || ''} ${it.time || ''} ➔ ${it.flArrIata || ''} ${it.flArrTime || ''}`.trim()
+                : `${it.time || ''} ${it.title || ''}`.trim();
+              const pnrPart = it.flPnr ? ` (${it.flPnr})` : '';
+              return `${datePart}${routePart}${pnrPart}`.trim();
+            };
+            const outRow = planForm.value.info.find((f) => (f.label || '').includes('去程'));
+            if (outRow) { outRow.value = formatFlightSummary(flights[0]); outRow.done = true; }
+            if (flights.length > 1) {
+              const retRow = planForm.value.info.find((f) => (f.label || '').includes('回程'));
+              if (retRow) { retRow.value = formatFlightSummary(flights[flights.length - 1]); retRow.done = true; }
             }
           };
+
+          const openJItemModal = (item) => {
+            if (item) {
+              jItemForm.value = { ...item, isEdit: true };
+            } else {
+              jItemForm.value = { id: uid(), type: 'spot', time: '09:00', title: '', flDepIata: '', flArrIata: '', flArrTime: '12:00', flPnr: '', tip: '', isEdit: false };
+            }
+            showJItemModal.value = true;
+          };
+
+          const loadAllData = async (showFeedback = false) => {
+            try {
+              const [tRes, pRes] = await Promise.all([
+                callBackend('getTripData'),
+                callBackend('getPlanData').catch((err) => ({ _err: err.message }))
+              ]);
+              if (Array.isArray(tRes) && tRes.length > 0) {
+                trips.value = tRes;
+                localStorage.setItem('tripRecords', JSON.stringify(tRes));
+              } else {
+                trips.value = JSON.parse(localStorage.getItem('tripRecords') || 'null') || DEFAULT_SAMPLE_TRIPS;
+              }
+              if (Array.isArray(pRes)) {
+                plans.value = pRes;
+                localStorage.setItem('tripPlans', JSON.stringify(pRes));
+                if (showFeedback) notify('已同步最新試算表資料（共 ' + pRes.length + ' 筆預約）');
+              } else {
+                plans.value = JSON.parse(localStorage.getItem('tripPlans') || '[]');
+                if (showFeedback && pRes && pRes._err) {
+                  notify('預約行程讀取失敗（請確認 Apps Script 已建立新版本部署）：' + pRes._err, 'error');
+                }
+              }
+              isCloudConnected.value = true;
+            } catch (e) {
+              isCloudConnected.value = false;
+              trips.value = JSON.parse(localStorage.getItem('tripRecords') || 'null') || DEFAULT_SAMPLE_TRIPS;
+              plans.value = JSON.parse(localStorage.getItem('tripPlans') || '[]');
+              if (showFeedback) notify('無法連線雲端：' + e.message, 'error');
+            }
+          };
+
           const saveJItem = () => {
             const d = planForm.value?.days?.[activeDay.value];
             if (!d) return notify('請先設定起訖日期以產生天數', 'error');
@@ -1449,19 +1540,6 @@
           const openMap = () => { showMapModal.value = true; };
           const showBackToTop = ref(false);
           const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
-
-          const loadAllData = async () => {
-            try {
-              const [tRes, pRes] = await Promise.all([callBackend('getTripData'), callBackend('getPlanData')]);
-              if (Array.isArray(tRes) && tRes.length > 0) trips.value = tRes;
-              else trips.value = JSON.parse(localStorage.getItem('tripRecords') || 'null') || DEFAULT_SAMPLE_TRIPS;
-              if (Array.isArray(pRes)) plans.value = pRes;
-              isCloudConnected.value = true;
-            } catch (e) {
-              trips.value = JSON.parse(localStorage.getItem('tripRecords') || 'null') || DEFAULT_SAMPLE_TRIPS;
-              plans.value = JSON.parse(localStorage.getItem('tripPlans') || '[]');
-            }
-          };
 
           onMounted(() => {
             const loader = document.getElementById('initial-loader');

@@ -239,6 +239,7 @@
       html.light-mode .text-slate-200 { color: #263335 !important; }
       html.light-mode .text-slate-300,
       html.light-mode .text-slate-400 { color: #3D4E52 !important; }
+      html.light-mode .text-theme-muted { color: #3A4B50 !important; font-weight: 500; }
       html.light-mode .text-\[\#F3DBDF\],
       html.light-mode .text-\[\#EEE2B6\],
       html.light-mode .text-\[\#9EB5C3\],
@@ -1220,76 +1221,74 @@
             <button type="button" @click="showJShareModal = false" class="text-slate-300"><i class="fas fa-times"></i></button>
           </div>
           <textarea :value="jLineShareText" rows="10" readonly class="w-full bg-black/25 border border-theme rounded-2xl p-3 text-xs text-slate-100"></textarea>
-          <button type="button" @click="copyTextQuick(jLineShareText, 'LINE 純文字行程')" class="w-full btn-primary-glow py-2.5 rounded-xl font-bold text-sm">一鍵複製純文字行程</button>
-        </div>
-      </div>
+          // 完整日期格式化（嚴格排除 10 碼以上時間戳記 ID 被誤判為 2001 年）
+          const formatDate = (dateInput) => {
+            if (!dateInput) return '';
+            const raw = String(dateInput).trim();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+            if (/^\d{4}\/\d{1,2}\/\d{1,2}$/.test(raw)) {
+              const p = raw.split('/');
+              return `${p[0]}-${p[1].padStart(2, '0')}-${p[2].padStart(2, '0')}`;
+            }
+            // 若為純數字（如 13 位數 ID 1770042029988），絕不當成日期解析以免變成 2001 年
+            if (/^\d+$/.test(raw)) return '';
+            const isoPrefix = raw.match(/^(\d{4}-\d{2}-\d{2})T/);
+            if (isoPrefix) {
+              const d = new Date(raw);
+              if (!isNaN(d.getTime())) {
+                return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+              }
+              return isoPrefix[1];
+            }
+            try {
+              const d = new Date(raw);
+              if (isNaN(d.getTime())) return '';
+              const yyyy = d.getFullYear();
+              if (yyyy < 1970 || yyyy > 2100) return '';
+              const mm = String(d.getMonth() + 1).padStart(2, '0');
+              const dd = String(d.getDate()).padStart(2, '0');
+              return `${yyyy}-${mm}-${dd}`;
+            } catch (e) {
+              return '';
+            }
+          };
 
-      <!-- A. 足跡數據 Modal -->
-      <div v-if="showAnalyticsModal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
-        <div class="bg-theme-card rounded-3xl w-full max-w-3xl p-5 border border-theme space-y-4">
-          <div class="flex justify-between items-center">
-            <h3 class="text-base font-bold text-white">足跡數據・Bento 儀表板</h3>
-            <button type="button" @click="showAnalyticsModal = false" class="text-slate-300"><i class="fas fa-times"></i></button>
-          </div>
-          <div class="grid grid-cols-3 gap-3 text-center">
-            <div class="bento-card p-3"><div class="text-xs text-theme-muted">回憶</div><div class="text-xl font-bold text-white">{{ trips.length }}</div></div>
-            <div class="bento-card p-3"><div class="text-xs text-theme-muted">地點</div><div class="text-xl font-bold text-white">{{ uniqueLocationsCount }}</div></div>
-            <div class="bento-card p-3"><div class="text-xs text-theme-muted">預約</div><div class="text-xl font-bold text-white">{{ plans.length }}</div></div>
-          </div>
-        </div>
-      </div>
+          // 智慧校正舊版後端可能回傳錯位的欄位（日期 / 照片 / 相簿）
+          const normalizeTripRecord = (t, idx = 0) => {
+            if (!t || typeof t !== 'object') return t;
+            const rec = { ...t };
+            if (!rec.id) rec.id = 'trip_' + Date.now() + '_' + idx;
+            rec.startDate = formatDate(rec.startDate);
+            rec.endDate = formatDate(rec.endDate);
 
-      <!-- F. 足跡地圖 Modal -->
-      <div v-show="showMapModal" class="fixed inset-0 bg-black/90 backdrop-blur-lg z-50 flex flex-col p-4">
-        <div class="flex justify-between items-center text-white mb-3">
-          <h3 class="text-lg font-bold">我的足跡地圖</h3>
-          <button type="button" @click="showMapModal = false" class="text-slate-300"><i class="fas fa-times"></i></button>
-        </div>
-        <div id="leafletMap" class="flex-1 rounded-3xl overflow-hidden border border-theme"></div>
-      </div>
-    </div>
+            // 若 startDate 仍為空，掃描物件內是否有 YYYY-MM-DD 格式欄位
+            if (!rec.startDate) {
+              for (const k of Object.keys(rec)) {
+                if (k === 'id' || k === 'updatedAt') continue;
+                const cand = formatDate(rec[k]);
+                if (cand && /^20\d{2}-\d{2}-\d{2}$/.test(cand)) {
+                  rec.startDate = cand;
+                  break;
+                }
+              }
+            }
 
-    <script>
-      const { createApp, ref, computed, onMounted, nextTick } = Vue;
-      const DEFAULT_CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbyt8BZaFwnA1dGCpJC_gtnSmUqoRdgFVLywhpkKyJf5lX1lbwkje5nhvu0sDOP7Oqkn/exec';
-      const CATEGORY_COLORS = { 出國: '#F3DBDF', 露營: '#91ACAD', 包棟: '#EEE2B6', 林家族: '#9EB5C3', 黃家族: '#C5C3DF', 一般: '#778A96' };
-      const CATEGORY_ICONS = { 全部: 'fas fa-images', 一般: 'fas fa-car', 露營: 'fas fa-mountain', 包棟: 'fas fa-house', 出國: 'fas fa-plane-departure', 林家族: 'fas fa-users', 黃家族: 'fas fa-people-group' };
-      const STANDARD_CATS = ['一般', '露營', '包棟', '出國', '林家族', '黃家族'];
-      const PLAN_CATS = ['一般', '露營', '包棟', '出國', '林家族', '黃家族'];
-      const PLAN_TEMPLATES = {
-        一般: { checks: ['確認交通方式與出發時間', '確認餐廳／景點預約', '查詢天氣與穿著', '備妥證件、現金與行動電源'], fields: ['預約編號', '聯絡人／電話', '預算'] },
-        露營: { checks: ['確認營位預約與訂金', '查詢營區規定（寵物、音量、垃圾）', '帳篷／天幕／地墊檢查', '睡袋、床組、燈具、電源', '爐具、瓦斯、鍋具、餐具', '食材、飲水、冰桶冰塊', '雨備方案與天氣追蹤'], fields: ['營區名稱', '營位號碼', '營區電話', '營區地址', '入營時間', '拔營時間', '費用／訂金'] },
-        包棟: { checks: ['確認訂金與尾款付款日', '確認入住人數與床位分配', '確認入住／退房時間與門禁', '確認廚房、烤肉、娛樂設備', '食材與飲品採買分工'], fields: ['民宿名稱', '地址', '管理員電話', '入住時間', '退房時間', '總價', '門禁密碼'] },
-        出國: { checks: ['護照效期（6個月以上）', '簽證／電子入境表格', '機票與托運行李額度', '住宿訂單', '旅遊保險', '網卡／eSIM／漫遊', '換匯與海外刷卡'], fields: ['去程航班', '回程航班', '住宿名稱／地址', '保險單號', '入境表格狀態', '緊急聯絡人'] },
-        林家族: { checks: ['確認家族人數與房型分配', '確認長輩與小孩交通接送', '預訂家族聚餐餐廳', '準備點心飲品與合照腳架'], fields: ['聚會地點', '聯絡人／電話', '訂房／餐廳編號', '分攤預算'] },
-        黃家族: { checks: ['確認家族人數與房型分配', '確認長輩與小孩交通接送', '預訂家族聚餐餐廳', '準備點心飲品與合照腳架'], fields: ['聚會地點', '聯絡人／電話', '訂房／餐廳編號', '分攤預算'] }
-      };
-      const DEFAULT_SAMPLE_TRIPS = [
-        {
-          id: 'sample_kyoto',
-          name: '京都秋楓・嵐山古剎與竹林小徑',
-          location: '日本京都嵐山',
-          startDate: '2025-11-18',
-          endDate: '2025-11-23',
-          category: '出國',
-          desc: '清晨漫步於天龍寺庭園，楓紅如火如荼，沿著保津川欣賞秋水共長天一色的絕景。',
-          photo: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1600&q=90',
-          mood: '✨ 驚豔',
-          rating: 5,
-          photoZoom: 1,
-          photoPosX: 50,
-          photoPosY: 45
-        }
-      ];
-      const uid = () => Math.random().toString(36).slice(2, 9);
-
-      createApp({
-        setup() {
-          const toasts = ref([]);
-          const notify = (msg, type = 'success') => {
-            const id = uid();
-            toasts.value.push({ id, msg: String(msg || ''), type });
-            setTimeout(() => { toasts.value = toasts.value.filter((t) => t.id !== id); }, 3400);
+            // 若 photo 不是圖片網址，自動從 desc / albumUrl / detailPhotos 等欄位救援
+            const looksLikeImg = (s) => /^https?:\/\/.*(?:\.(?:jpg|jpeg|png|webp|gif)|scontent|fbcdn|googleusercontent|drive\.google\.com\/(?:file|thumbnail|uc)|picsum\.photos|unsplash)/i.test(String(s || '')) || /^data:image\//i.test(String(s || ''));
+            if (!looksLikeImg(rec.photo)) {
+              const candidates = [rec.desc, rec.detailPhotos, rec.albumUrl, rec.customField];
+              for (const c of candidates) {
+                const str = String(c || '').trim();
+                if (looksLikeImg(str)) {
+                  if (!looksLikeImg(rec.photo) && rec.photo && !/^https?:\/\//i.test(rec.photo)) {
+                    rec.desc = rec.photo;
+                  }
+                  rec.photo = str;
+                  break;
+                }
+              }
+            }
+            return rec;
           };
 
           const confirmState = ref({ show: false, title: '', message: '', danger: false, confirmText: '確定', cancelText: '取消' });
@@ -1318,13 +1317,24 @@
           const setFontStyle = (s) => { fontStyle.value = s; localStorage.setItem('tripFontStyle', s); document.body.classList.toggle('font-sans-mode', s === 'sans'); };
           const setViewMode = (m) => { viewMode.value = m; localStorage.setItem('tripViewMode', m); };
 
-          const getCategoryColor = (cat) => CATEGORY_COLORS[cat] || '#9EB5C3';
+          const getCategoryColor = (cat) => {
+            const isLight = themes[currentTheme.value]?.mode === 'light';
+            if (isLight) {
+              const lightColors = { 出國: '#C87A88', 露營: '#5B8486', 包棟: '#B89648', 林家族: '#5D7D91', 黃家族: '#7C78A6', 一般: '#5A6D78' };
+              return lightColors[cat] || '#5D7D91';
+            }
+            return CATEGORY_COLORS[cat] || '#9EB5C3';
+          };
           const getCategoryIcon = (cat) => CATEGORY_ICONS[cat] || 'fas fa-tag';
-          const getCategoryBadgeStyle = (cat) => ({ backgroundColor: getCategoryColor(cat), color: '#212B2C' });
+          const getCategoryBadgeStyle = (cat) => {
+            const isLight = themes[currentTheme.value]?.mode === 'light';
+            return { backgroundColor: getCategoryColor(cat), color: isLight ? '#FFFFFF' : '#212B2C' };
+          };
           const getCategoryFilterStyle = (cat, active) => {
-            if (cat === '全部') return active ? { backgroundColor: 'var(--color-primary)', color: 'var(--color-primary-text)', borderColor: 'var(--color-primary)' } : { backgroundColor: 'rgba(255,255,255,0.04)', color: 'var(--color-textmain)', borderColor: 'var(--color-borderline)' };
+            const isLight = themes[currentTheme.value]?.mode === 'light';
+            if (cat === '全部') return active ? { backgroundColor: 'var(--color-primary)', color: 'var(--color-primary-text)', borderColor: 'var(--color-primary)' } : { backgroundColor: isLight ? 'rgba(33,43,44,0.05)' : 'rgba(255,255,255,0.04)', color: 'var(--color-textmain)', borderColor: 'var(--color-borderline)' };
             const c = getCategoryColor(cat);
-            return active ? { backgroundColor: c, color: '#212B2C', borderColor: c } : { backgroundColor: 'rgba(255,255,255,0.03)', color: 'var(--color-textmain)', borderColor: c + '66' };
+            return active ? { backgroundColor: c, color: isLight ? '#FFFFFF' : '#212B2C', borderColor: c } : { backgroundColor: isLight ? 'rgba(33,43,44,0.04)' : 'rgba(255,255,255,0.03)', color: 'var(--color-textmain)', borderColor: isLight ? c : (c + '66') };
           };
 
           // 完整日期格式化（正確轉換 ISO 時間與本地時區，確保新到舊排序精準）
@@ -1682,10 +1692,12 @@
                 callBackend('getPlanData').catch((err) => ({ _err: err.message }))
               ]);
               if (Array.isArray(tRes) && tRes.length > 0) {
-                trips.value = tRes;
-                localStorage.setItem('tripRecords', JSON.stringify(tRes));
+                const normalized = tRes.map((item, i) => normalizeTripRecord(item, i));
+                trips.value = normalized;
+                localStorage.setItem('tripRecords', JSON.stringify(normalized));
               } else {
-                trips.value = JSON.parse(localStorage.getItem('tripRecords') || 'null') || DEFAULT_SAMPLE_TRIPS;
+                const cached = JSON.parse(localStorage.getItem('tripRecords') || 'null');
+                trips.value = Array.isArray(cached) ? cached.map((item, i) => normalizeTripRecord(item, i)) : DEFAULT_SAMPLE_TRIPS;
               }
               if (Array.isArray(pRes)) {
                 plans.value = pRes;

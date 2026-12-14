@@ -2472,24 +2472,36 @@
 
           <div class="p-4 sm:p-5 overflow-y-auto space-y-3 text-xs flex-1">
             <div class="flex flex-wrap items-center justify-between gap-2 bg-black/25 p-2.5 rounded-xl border border-theme">
-              <span class="text-slate-300">支援長榮 / 華航 / 星宇 / 虎航 / 越捷 / Trip.com</span>
-              <button type="button" @click="fillVietjetSampleText" class="px-2.5 py-1 rounded-lg bg-[#9EB5C3]/20 border border-[#9EB5C3]/40 text-[#9EB5C3] font-bold text-[11px]">
-                帶入 2027 越捷河內範例
-              </button>
+              <span class="text-slate-300">支援直接上傳機票截圖（可多選）或貼上文字</span>
+              <div class="flex items-center gap-1.5">
+                <label class="px-3 py-1.5 rounded-lg bg-[#F3DBDF] text-[#212B2C] font-bold text-[11px] cursor-pointer hover:brightness-105 active:scale-95 transition flex items-center gap-1 shadow">
+                  <i class="fas fa-camera"></i>
+                  <span>{{ isScanningFlightImages ? 'AI 辨識截圖中...' : '上傳機票截圖' }}</span>
+                  <input type="file" accept="image/*" multiple @change="handleSmartFlightImageUpload" :disabled="isScanningFlightImages" class="hidden" />
+                </label>
+                <button type="button" @click="fillVietjetSampleText" class="px-2.5 py-1.5 rounded-lg bg-[#9EB5C3]/20 border border-[#9EB5C3]/40 text-[#9EB5C3] font-bold text-[11px]">
+                  帶入範例
+                </button>
+              </div>
+            </div>
+
+            <div v-if="isScanningFlightImages" class="p-3 rounded-xl bg-primary-theme/15 border border-primary-theme/40 text-primary-theme flex items-center gap-2 font-bold">
+              <i class="fas fa-spinner fa-spin"></i>
+              <span>正在透過 AI 視覺辨識機票截圖中的航班、代號與乘客名單，請稍候...</span>
             </div>
 
             <div>
-              <label class="block text-theme-muted mb-1">貼上訂位確認文字（含航班時間、機場代碼、乘客姓名）：</label>
+              <label class="block text-theme-muted mb-1">辨識結果 / 訂位確認文字（可手動微調）：</label>
               <textarea
                 v-model="jSmartImportRawText"
-                rows="8"
-                placeholder="例如：&#10;預訂碼：6RKT3U&#10;去程 2027/07/27 TNN 12:10 -> HAN 13:45&#10;回程 2027/08/03 HAN 07:40 -> TNN 11:10&#10;成人: Mr HUANG KENGYU (20kg)&#10;成人: Ms LIN YUFANG (20kg)&#10;總額: 65,690.33 TWD"
-                class="w-full bg-black/40 border border-theme rounded-2xl p-3 text-xs text-white leading-relaxed outline-none focus:border-primary-theme resize-none font-mono"
+                rows="7"
+                placeholder="貼上訂位確認信內容或點擊上方「上傳機票截圖」自動填入..."
+                class="w-full bg-black/35 border border-theme rounded-2xl p-3 text-slate-100 font-mono text-[11px] leading-relaxed outline-none resize-none focus:border-primary-theme"
               ></textarea>
             </div>
 
             <div class="p-3 rounded-2xl bg-black/30 border border-theme space-y-1.5">
-              <div class="font-bold text-primary-theme flex items-center justify-between">
+              <div class="flex items-center justify-between text-[11px] font-bold text-primary-theme">
                 <span>即時辨識預覽</span>
                 <span class="text-[10px] text-theme-muted font-normal">確認無誤後按下方一鍵匯入</span>
               </div>
@@ -3521,6 +3533,7 @@
           const jShareMode = ref('all');
           const showJSmartImportModal = ref(false);
           const jSmartImportRawText = ref('');
+          const isScanningFlightImages = ref(false);
           const jRates = ref({ JPY: 0.215, CHF: 38.5, EUR: 35.2, USD: 32.4, VND: 0.0013, KRW: 0.024, TWD: 1 });
           const jRateStatusText = ref('預設參考匯率');
           const jNewExp = ref({ title: '', amount: '', currency: 'JPY', payMethod: 'card', hasFee: true });
@@ -3563,6 +3576,86 @@
             const rate = (planForm.value && planForm.value.jRates && planForm.value.jRates[currency]) || jRates.value[currency] || 1;
             const base = Number(amount || 0) * rate;
             return Math.round(withFee ? base * 1.015 : base);
+          };
+
+          const quickJExpenseFromItem = (item) => {
+            if (!item || !planForm.value) return;
+            if (!Array.isArray(planForm.value.jExpenses)) planForm.value.jExpenses = [];
+            planForm.value.jExpenses.unshift({
+              id: uid(),
+              title: item.title || item.place || '行程支出',
+              amount: Number(item.cost || 0),
+              currency: item.currency || 'JPY',
+              payMethod: 'card',
+              hasFee: true
+            });
+            planTab.value = 'j_expense';
+            notify('已將「' + (item.title || item.place) + '」加入個人旅費！');
+          };
+
+          const addJExpense = () => {
+            if (!planForm.value) return;
+            const title = String(jNewExp.value.title || '').trim();
+            const amount = Number(jNewExp.value.amount || 0);
+            if (!title || amount <= 0) {
+              notify('請輸入消費項目名稱與有效金額', 'error');
+              return;
+            }
+            if (!Array.isArray(planForm.value.jExpenses)) planForm.value.jExpenses = [];
+            planForm.value.jExpenses.unshift({
+              id: uid(),
+              title,
+              amount,
+              currency: jNewExp.value.currency || 'JPY',
+              payMethod: jNewExp.value.payMethod || 'card',
+              hasFee: !!jNewExp.value.hasFee
+            });
+            jNewExp.value.title = '';
+            jNewExp.value.amount = '';
+            notify('已新增一筆個人花費');
+          };
+
+          const jTotalExpenseTwd = computed(() => {
+            const list = (planForm.value && planForm.value.jExpenses) || [];
+            return list.reduce((sum, exp) => sum + calcJTwd(exp.amount, exp.currency, exp.hasFee), 0);
+          });
+
+          const jCardExpenseTwd = computed(() => {
+            const list = (planForm.value && planForm.value.jExpenses) || [];
+            return list.filter((e) => e.payMethod === 'card').reduce((sum, exp) => sum + calcJTwd(exp.amount, exp.currency, exp.hasFee), 0);
+          });
+
+          const jCashExpenseTwd = computed(() => {
+            const list = (planForm.value && planForm.value.jExpenses) || [];
+            return list.filter((e) => e.payMethod !== 'card').reduce((sum, exp) => sum + calcJTwd(exp.amount, exp.currency, exp.hasFee), 0);
+          });
+
+          const jPotentialItemsList = computed(() => {
+            if (!planForm.value || !Array.isArray(planForm.value.days)) return [];
+            const items = [];
+            planForm.value.days.forEach((d, idx) => {
+              (d.items || []).forEach((it) => {
+                if (it.isPotential && Number(it.cost) > 0) {
+                  items.push({
+                    id: it.id,
+                    dayLabel: 'DAY ' + (idx + 1) + ' (' + (d.date ? d.date.slice(5) : '') + ')',
+                    title: it.title || it.place || '未命名項目',
+                    cost: Number(it.cost),
+                    currency: it.currency || 'JPY',
+                    twd: calcJTwd(it.cost, it.currency || 'JPY', false)
+                  });
+                }
+              });
+            });
+            return items;
+          });
+
+          const jPotentialTotalTwd = computed(() => {
+            return jPotentialItemsList.value.reduce((sum, it) => sum + it.twd, 0);
+          });
+
+          const openJBudgetModal = () => {
+            showJBudgetModal.value = true;
           };
 
           const getWeekdayLabel = (dateStr) => {
@@ -3696,8 +3789,41 @@
             } else {
               dayObj.items.push(payload);
             }
+            if (payload.type === 'flight') syncFlightsToPlanInfo();
             showJItemModal.value = false;
             notify('已更新出國行程項目');
+          };
+
+          const syncFlightsToPlanInfo = () => {
+            if (!planForm.value || !Array.isArray(planForm.value.days)) return;
+            const flights = [];
+            planForm.value.days.forEach((d) => {
+              (d.items || []).forEach((it) => {
+                if (it.type === 'flight') {
+                  const dateLabel = d.date ? d.date.slice(5) : '';
+                  const routeStr = `${dateLabel} ${it.flAirline || it.title || ''} ${it.flCode || ''}｜${it.flDepIata || ''} ${it.time || ''} ➔ ${it.flArrIata || ''} ${it.flArrTime || ''}${it.flPnr ? ' (' + it.flPnr + ')' : ''}`.replace(/\s+/g, ' ').trim();
+                  flights.push(routeStr);
+                }
+              });
+            });
+            if (!flights.length) return;
+            if (!Array.isArray(planForm.value.info)) planForm.value.info = [];
+
+            const setInfoField = (labelName, textVal) => {
+              if (!textVal) return;
+              const existing = planForm.value.info.find((f) => String(f.label || '').trim() === labelName);
+              if (existing) {
+                existing.value = textVal;
+                existing.done = true;
+              } else {
+                planForm.value.info.unshift({ id: uid(), label: labelName, value: textVal, done: true });
+              }
+            };
+
+            setInfoField('去程航班', flights[0]);
+            if (flights.length > 1) {
+              setInfoField('回程航班', flights[flights.length - 1]);
+            }
           };
 
           const deleteJItem = () => {
@@ -3706,83 +3832,83 @@
             showJItemModal.value = false;
             notify('已刪除該行程項目');
           };
-
-          const quickJExpenseFromItem = (item) => {
-            jNewExp.value = {
-              title: item.title || item.place || '',
-              amount: Number(item.cost || 0),
-              currency: item.currency || 'JPY',
-              payMethod: 'card',
-              hasFee: true
-            };
-            planTab.value = 'j_expense';
-            notify('已帶入項目金額，確認後按「記一筆」即可');
-          };
-
-          const addJExpense = () => {
-            if (!jNewExp.value.title.trim() || !Number(jNewExp.value.amount)) {
-              notify('請輸入消費項目與金額', 'error');
-              return;
-            }
-            if (!planForm.value.jExpenses) planForm.value.jExpenses = [];
-            planForm.value.jExpenses.unshift({
-              id: uid(),
-              title: jNewExp.value.title.trim(),
-              amount: Number(jNewExp.value.amount),
-              currency: jNewExp.value.currency,
-              payMethod: jNewExp.value.payMethod,
-              hasFee: !!jNewExp.value.hasFee
-            });
-            jNewExp.value.title = '';
-            jNewExp.value.amount = '';
-            notify('已新增個人旅費支出');
-          };
-
-          const jTotalExpenseTwd = computed(() => {
-            const list = (planForm.value && planForm.value.jExpenses) || [];
-            return list.reduce((sum, e) => sum + calcJTwd(e.amount, e.currency, e.hasFee), 0);
-          });
-
-          const jCardExpenseTwd = computed(() => {
-            const list = (planForm.value && planForm.value.jExpenses) || [];
-            return list.filter((e) => e.payMethod === 'card').reduce((sum, e) => sum + calcJTwd(e.amount, e.currency, e.hasFee), 0);
-          });
-
-          const jCashExpenseTwd = computed(() => {
-            const list = (planForm.value && planForm.value.jExpenses) || [];
-            return list.filter((e) => e.payMethod !== 'card').reduce((sum, e) => sum + calcJTwd(e.amount, e.currency, e.hasFee), 0);
-          });
-
-          const jPotentialItemsList = computed(() => {
-            if (!planForm.value || !planForm.value.days) return [];
-            const res = [];
-            planForm.value.days.forEach((d, idx) => {
-              (d.items || []).forEach((it) => {
-                if (it.isPotential && Number(it.cost) > 0) {
-                  res.push({
-                    id: it.id,
-                    dayLabel: `DAY ${idx + 1} (${d.date.slice(5)})`,
-                    title: it.title || it.place,
-                    cost: it.cost,
-                    currency: it.currency || 'JPY',
-                    twd: calcJTwd(it.cost, it.currency || 'JPY', false)
-                  });
-                }
-              });
-            });
-            return res;
-          });
-
-          const jPotentialTotalTwd = computed(() => jPotentialItemsList.value.reduce((s, i) => s + i.twd, 0));
-
-          const openJBudgetModal = () => {
-            showJBudgetModal.value = true;
-          };
-
-          // ===== 通用智慧匯入解析器（適用任何航空與訂位確認信） =====
+          // ===== 通用智慧匯入解析器（適用任何航空與訂位確認信，支援圖片 AI 辨識） =====
           const openJSmartImportModal = () => {
             jSmartImportRawText.value = '';
+            isScanningFlightImages.value = false;
             showJSmartImportModal.value = true;
+          };
+
+          const handleSmartFlightImageUpload = async (event) => {
+            const files = Array.from(event.target.files || []);
+            if (!files.length) return;
+            isScanningFlightImages.value = true;
+
+            try {
+              const imageParts = await Promise.all(
+                files.map((file) => new Promise((resolve, reject) => {
+                  const reader = new FileReader();
+                  reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                      const maxEdge = 1400;
+                      const scale = Math.min(1, maxEdge / Math.max(img.width, img.height));
+                      const canvas = document.createElement('canvas');
+                      canvas.width = Math.round(img.width * scale);
+                      canvas.height = Math.round(img.height * scale);
+                      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                      const base64Data = canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+                      resolve({ inlineData: { mimeType: 'image/jpeg', data: base64Data } });
+                    };
+                    img.onerror = reject;
+                    img.src = e.target.result;
+                  };
+                  reader.onerror = reject;
+                  reader.readAsDataURL(file);
+                }))
+              );
+
+              const promptText = [
+                '請仔細辨識這些機票或訂位確認截圖，並嚴格只輸出以下純文字格式（不要加 Markdown 符號或其他說明）：',
+                '航空公司：<航空公司名稱>',
+                '預訂碼：<6碼訂位代號>',
+                '去程 <YYYY/MM/DD> <出發機場3碼代碼> <HH:MM> -> <抵達機場3碼代碼> <HH:MM>',
+                '回程 <YYYY/MM/DD> <出發機場3碼代碼> <HH:MM> -> <抵達機場3碼代碼> <HH:MM>（若無回程則省略此行）',
+                '成人: <英文全名> (<行李額度，例如20kg，無則省略括號>)',
+                '孩子: <英文全名> (<行李額度>)',
+                '總額: <數字> <幣別3碼，例如TWD>'
+              ].join('\n');
+
+              const apiKey = '';
+              const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+              const payload = {
+                contents: [{ role: 'user', parts: [{ text: promptText }, ...imageParts] }]
+              };
+
+              let resultText = '';
+              for (let attempt = 0; attempt < 3; attempt++) {
+                const resp = await fetch(apiUrl, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(payload)
+                });
+                if (resp.ok) {
+                  const json = await resp.json();
+                  resultText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                  break;
+                }
+                await new Promise((r) => setTimeout(r, 1000 * Math.pow(2, attempt)));
+              }
+
+              if (!resultText.trim()) throw new Error('無法從圖片中辨識出文字');
+              jSmartImportRawText.value = resultText.replace(/```[\s\S]*?```/g, '').trim();
+              notify('已成功從機票截圖辨識出航班與乘客資訊！');
+            } catch (err) {
+              notify('圖片辨識失敗，請改用貼上文字或點擊「帶入範例」：' + (err.message || ''), 'error');
+            } finally {
+              isScanningFlightImages.value = false;
+              event.target.value = '';
+            }
           };
 
           const fillVietjetSampleText = () => {
@@ -3993,8 +4119,9 @@
               });
             }
 
+            syncFlightsToPlanInfo();
             showJSmartImportModal.value = false;
-            notify('已成功智慧解析並匯入航班與乘客資料！');
+            notify('已成功智慧解析並同步填入航班時間與乘客資料！');
           };
 
           // 從其他預約旅程一鍵匯入常駐家族成員（英文拼音、護照號碼、效期永久沿用）
@@ -4791,7 +4918,7 @@
             showJRateModal, jRates, jRateStatusText, openJRateModal, fetchLiveJRates, saveJRates, calcJTwd,
             jNewExp, quickJExpenseFromItem, addJExpense, jTotalExpenseTwd, jCardExpenseTwd, jCashExpenseTwd,
             showJBudgetModal, jPotentialItemsList, jPotentialTotalTwd, openJBudgetModal,
-            showJSmartImportModal, jSmartImportRawText, openJSmartImportModal, fillVietjetSampleText, parsedSmartFlightPreview, applySmartFlightImport,
+            showJSmartImportModal, jSmartImportRawText, isScanningFlightImages, handleSmartFlightImageUpload, openJSmartImportModal, fillVietjetSampleText, parsedSmartFlightPreview, applySmartFlightImport,
             importFamilyFromOtherPlans, addJFamilyMember, copyTextQuick,
             showJShareModal, jShareMode, jLineShareText, openJShareModal,
             showAnalyticsModal, analyticsDrill, analyticsListRef, locationSummaryList,

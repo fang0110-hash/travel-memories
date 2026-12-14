@@ -2893,6 +2893,8 @@
             if (!url) throw new Error('LOCAL_MODE');
             const response = await fetch(url, {
               method: 'POST',
+              mode: 'cors',
+              credentials: 'omit',
               headers: { 'Content-Type': 'text/plain;charset=utf-8' },
               body: JSON.stringify({ action, payload }),
               redirect: 'follow'
@@ -4490,18 +4492,21 @@
               if (showAnalyticsModal.value) nextTick(renderCharts);
               return true;
             } catch (err) {
+              applyLocal();
+              if (sourceTripToRemove) await removeTripSilently(sourceTripToRemove);
+              convertingFromTripId.value = null;
               if (err.message === 'LOCAL_MODE') {
-                applyLocal();
-                if (sourceTripToRemove) await removeTripSilently(sourceTripToRemove);
-                convertingFromTripId.value = null;
                 if (!silent) {
                   planForm.value = null;
                   notify('預約行程已儲存於本機');
                 }
                 return true;
               }
-              notify('儲存預約失敗：' + err.message, 'error');
-              return false;
+              if (!silent) {
+                planForm.value = null;
+                notify('已先儲存於本機（雲端連線受限，請確認 Apps Script 已部署最新版 doPost）', 'error');
+              }
+              return true;
             } finally {
               isLoading.value = false;
             }

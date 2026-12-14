@@ -1800,7 +1800,14 @@
                   </button>
                 </div>
 
-                <div class="flex items-center gap-1.5">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    @click="openJSmartImportModal"
+                    class="px-3 py-1.5 rounded-full bg-[#F3DBDF]/20 hover:bg-[#F3DBDF]/30 border border-[#F3DBDF]/50 text-[#F3DBDF] text-[11px] font-bold flex items-center gap-1"
+                  >
+                    <i class="fas fa-wand-magic-sparkles"></i> 智慧匯入機票/名單
+                  </button>
                   <button type="button" @click="openJRateModal" class="px-2.5 py-1.5 rounded-full bg-black/35 hover:bg-black/55 border border-theme text-[#EEE2B6] text-[11px] font-bold flex items-center gap-1">
                     <i class="fas fa-coins"></i> 匯率
                   </button>
@@ -2091,11 +2098,16 @@
 
               <!-- 出國子分頁 4：同行家人資訊 -->
               <div v-if="planTab === 'j_family'" class="flex-1 overflow-y-auto overflow-x-hidden p-3.5 sm:p-4 space-y-3.5">
-                <div class="flex items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                   <span class="text-xs text-theme-muted">點擊護照號碼或英文姓名可一鍵複製，機場報到填表超方便</span>
-                  <button type="button" @click="addJFamilyMember" class="btn-primary-glow px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0">
-                    ＋ 新增家人
-                  </button>
+                  <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button type="button" @click="importFamilyFromOtherPlans" class="px-3 py-1.5 rounded-full bg-black/35 hover:bg-black/55 border border-[#9EB5C3]/50 text-[#9EB5C3] text-xs font-bold">
+                      <i class="fas fa-address-book mr-1"></i>匯入常駐家族名單
+                    </button>
+                    <button type="button" @click="addJFamilyMember" class="btn-primary-glow px-3.5 py-1.5 rounded-full text-xs font-bold">
+                      ＋ 新增家人
+                    </button>
+                  </div>
                 </div>
 
                 <div v-if="!(planForm.jFamily && planForm.jFamily.length)" class="text-center py-10 text-xs text-theme-muted bg-black/15 rounded-2xl border border-dashed border-theme">
@@ -2444,6 +2456,57 @@
           <button type="button" @click="copyTextQuick(jLineShareText, 'LINE 純文字行程')" class="w-full btn-primary-glow py-3 rounded-xl font-bold text-sm">
             <i class="fas fa-copy mr-1.5"></i>一鍵複製純文字行程
           </button>
+        </div>
+      </div>
+
+      <!-- E-5. J人通用智慧匯入機票 / 訂位確認信彈窗 -->
+      <div v-if="showJSmartImportModal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[60] flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-theme-card rounded-3xl w-full max-w-lg max-h-[90vh] overflow-hidden border border-theme shadow-2xl flex flex-col">
+          <div class="px-5 py-4 border-b border-theme flex items-center justify-between shrink-0">
+            <div>
+              <h3 class="text-base font-bold text-white font-serif-tc"><i class="fas fa-wand-magic-sparkles text-[#F3DBDF] mr-1.5"></i>通用智慧匯入機票 / 名單</h3>
+              <p class="text-[11px] text-theme-muted mt-0.5">貼上任何航空訂位確認信或截圖文字，自動解析航班與乘客</p>
+            </div>
+            <button type="button" @click="showJSmartImportModal = false" class="w-8 h-8 rounded-full bg-black/30 border border-theme text-slate-200 flex items-center justify-center"><i class="fas fa-times"></i></button>
+          </div>
+
+          <div class="p-4 sm:p-5 overflow-y-auto space-y-3 text-xs flex-1">
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-black/25 p-2.5 rounded-xl border border-theme">
+              <span class="text-slate-300">支援長榮 / 華航 / 星宇 / 虎航 / 越捷 / Trip.com</span>
+              <button type="button" @click="fillVietjetSampleText" class="px-2.5 py-1 rounded-lg bg-[#9EB5C3]/20 border border-[#9EB5C3]/40 text-[#9EB5C3] font-bold text-[11px]">
+                帶入 2027 越捷河內範例
+              </button>
+            </div>
+
+            <div>
+              <label class="block text-theme-muted mb-1">貼上訂位確認文字（含航班時間、機場代碼、乘客姓名）：</label>
+              <textarea
+                v-model="jSmartImportRawText"
+                rows="8"
+                placeholder="例如：&#10;預訂碼：6RKT3U&#10;去程 2027/07/27 TNN 12:10 -> HAN 13:45&#10;回程 2027/08/03 HAN 07:40 -> TNN 11:10&#10;成人: Mr HUANG KENGYU (20kg)&#10;成人: Ms LIN YUFANG (20kg)&#10;總額: 65,690.33 TWD"
+                class="w-full bg-black/40 border border-theme rounded-2xl p-3 text-xs text-white leading-relaxed outline-none focus:border-primary-theme resize-none font-mono"
+              ></textarea>
+            </div>
+
+            <div class="p-3 rounded-2xl bg-black/30 border border-theme space-y-1.5">
+              <div class="font-bold text-primary-theme flex items-center justify-between">
+                <span>即時辨識預覽</span>
+                <span class="text-[10px] text-theme-muted font-normal">確認無誤後按下方一鍵匯入</span>
+              </div>
+              <div class="text-slate-200 space-y-1">
+                <div>📌 預訂代號：<span class="font-mono text-[#EEE2B6]">{{ parsedSmartFlightPreview.pnr || '未偵測' }}</span> ｜ 總金額：<span class="font-mono text-[#EEE2B6]">{{ parsedSmartFlightPreview.totalCost ? parsedSmartFlightPreview.currency + ' ' + parsedSmartFlightPreview.totalCost : '未偵測' }}</span></div>
+                <div>🛫 去程航線：<span class="font-mono text-white">{{ parsedSmartFlightPreview.outRoute || '未偵測（需含 3 碼機場代碼如 TPE -> NRT）' }}</span></div>
+                <div>🛬 回程航線：<span class="font-mono text-white">{{ parsedSmartFlightPreview.retRoute || '未偵測（單程可略過）' }}</span></div>
+                <div>👨‍👩‍👧‍👦 同行乘客：<span class="text-white">{{ parsedSmartFlightPreview.passengers.length }} 位</span> <span v-if="parsedSmartFlightPreview.passengers.length" class="text-theme-muted">({{ parsedSmartFlightPreview.passengers.map(p => p.engName).join('、') }})</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 border-t border-theme flex gap-2 shrink-0">
+            <button type="button" @click="applySmartFlightImport" class="w-full btn-primary-glow py-2.5 rounded-xl font-bold text-sm">
+              <i class="fas fa-check-circle mr-1.5"></i>一鍵匯入至行程與同行家人
+            </button>
+          </div>
         </div>
       </div>
 
@@ -3456,6 +3519,8 @@
           const showJBudgetModal = ref(false);
           const showJShareModal = ref(false);
           const jShareMode = ref('all');
+          const showJSmartImportModal = ref(false);
+          const jSmartImportRawText = ref('');
           const jRates = ref({ JPY: 0.215, CHF: 38.5, EUR: 35.2, USD: 32.4, VND: 0.0013, KRW: 0.024, TWD: 1 });
           const jRateStatusText = ref('預設參考匯率');
           const jNewExp = ref({ title: '', amount: '', currency: 'JPY', payMethod: 'card', hasFee: true });
@@ -3712,6 +3777,262 @@
 
           const openJBudgetModal = () => {
             showJBudgetModal.value = true;
+          };
+
+          // ===== 通用智慧匯入解析器（適用任何航空與訂位確認信） =====
+          const openJSmartImportModal = () => {
+            jSmartImportRawText.value = '';
+            showJSmartImportModal.value = true;
+          };
+
+          const fillVietjetSampleText = () => {
+            jSmartImportRawText.value = [
+              '航空公司：越捷航空 Vietjet Air',
+              '預訂碼：6RKT3U',
+              '去程 2027/07/27 TNN 12:10 -> HAN 13:45 (02h 05m)',
+              '回程 2027/08/03 HAN 07:40 -> TNN 11:10 (02h 05m)',
+              '成人: Mr HUANG KENGYU (20kg)',
+              '成人: Ms LIN YUFANG (20kg)',
+              '成人: Mr HUANG PEIHSIN (20kg)',
+              '成人: Ms YANG YUEHSU (20kg)',
+              '成人: Mr HUANG POSHUAN (20kg)',
+              '孩子: HUANG ZHIHE (20kg)',
+              '孩子: HUANG PINYU (無托運)',
+              '孩子: HUANG XIANGNING (20kg)',
+              '孩子: HUANG XIAOMENG (20kg)',
+              '總額: 65,690.33 TWD'
+            ].join('\n');
+          };
+
+          const parsedSmartFlightPreview = computed(() => {
+            const raw = String(jSmartImportRawText.value || '');
+            if (!raw.trim()) {
+              return { pnr: '', airline: '', outRoute: '', retRoute: '', outObj: null, retObj: null, passengers: [], totalCost: 0, currency: 'TWD' };
+            }
+
+            // 1. 偵測預訂代碼 (PNR)
+            const pnrMatch = raw.match(/(?:預訂碼|訂位代號|Booking\s*Ref|PNR)[：:\s]*([A-Z0-9]{5,8})/i);
+            const pnr = pnrMatch ? pnrMatch[1].toUpperCase() : '';
+
+            // 2. 偵測航空公司
+            let airline = '國際航班';
+            const airlineKeywords = ['越捷航空', '長榮航空', '中華航空', '星宇航空', '台灣虎航', '國泰航空', '樂桃航空', '酷航', '阿提哈德航空', '阿聯酋航空', '全日空', '日本航空', 'Vietjet', 'EVA Air', 'China Airlines', 'STARLUX', 'Tigerair'];
+            for (const kw of airlineKeywords) {
+              if (raw.toLowerCase().includes(kw.toLowerCase())) {
+                airline = kw;
+                break;
+              }
+            }
+
+            // 3. 偵測航段（支援 TNN 12:10 -> HAN 13:45 或 TNN -> HAN）
+            const routeRegex = /([A-Z]{3})\s*(?:(\d{1,2}:\d{2}))?\s*(?:➔|->|→|至|-)\s*([A-Z]{3})\s*(?:(\d{1,2}:\d{2}))?/g;
+            const routes = [];
+            let m;
+            while ((m = routeRegex.exec(raw)) !== null) {
+              if (m[1] !== 'TWD' && m[1] !== 'USD' && m[1] !== 'JPY' && m[1] !== 'EUR' && m[1] !== 'CHF' && m[3] !== 'TWD') {
+                routes.push({
+                  depIata: m[1],
+                  depTime: m[2] ? m[2].padStart(5, '0') : '09:00',
+                  arrIata: m[3],
+                  arrTime: m[4] ? m[4].padStart(5, '0') : '12:00'
+                });
+              }
+            }
+
+            // 4. 偵測總金額與幣別
+            const costMatch = raw.match(/(?:總額|總計|Total|金額)[：:\s]*([\d,]+(?:\.\d+)?)\s*(TWD|USD|JPY|EUR|CHF|VND|KRW)?/i);
+            const totalCost = costMatch ? Number(costMatch[1].replace(/,/g, '')) : 0;
+            const currency = (costMatch && costMatch[2]) ? costMatch[2].toUpperCase() : 'TWD';
+
+            // 5. 偵測乘客名單（支援「成人: Mr XXX」、「孩子: XXX」或「Passenger: XXX」）
+            const passengers = [];
+            const lines = raw.split(/\r?\n/);
+            lines.forEach((line) => {
+              const pMatch = line.match(/(成人|孩子|兒童|嬰兒|Passenger|Adult|Child)[：:\s]+(?:(Mr|Ms|Mrs|Miss|Mstr)\.?\s+)?([A-Z][A-Z\s,-]{2,35})(?:\(([^)]+)\))?/i);
+              if (pMatch) {
+                const role = pMatch[1];
+                const titlePrefix = (pMatch[2] || '').toLowerCase();
+                const engName = pMatch[3].trim().toUpperCase();
+                const bagNote = pMatch[4] ? pMatch[4].trim() : '';
+                const isChild = /孩子|兒童|嬰兒|Child/i.test(role);
+                let avatar = isChild ? '🧒' : '👨';
+                if (!isChild && (titlePrefix === 'ms' || titlePrefix === 'mrs' || titlePrefix === 'miss')) avatar = '👩';
+                passengers.push({
+                  avatar,
+                  name: isChild ? '孩子' : (avatar === '👩' ? '成人 (女)' : '成人 (男)'),
+                  engName,
+                  seat: bagNote ? `行李：${bagNote}` : '',
+                  note: pnr ? `預訂代號 ${pnr}` : ''
+                });
+              }
+            });
+
+            const outObj = routes[0] || null;
+            const retObj = routes[1] || null;
+
+            return {
+              pnr,
+              airline,
+              outRoute: outObj ? `${outObj.depIata} (${outObj.depTime}) ➔ ${outObj.arrIata} (${outObj.arrTime})` : '',
+              retRoute: retObj ? `${retObj.depIata} (${retObj.depTime}) ➔ ${retObj.arrIata} (${retObj.arrTime})` : '',
+              outObj,
+              retObj,
+              passengers,
+              totalCost,
+              currency
+            };
+          });
+
+          const applySmartFlightImport = () => {
+            if (!planForm.value) return;
+            const info = parsedSmartFlightPreview.value;
+            if (!info.outObj && info.passengers.length === 0) {
+              notify('未能辨識出機場代碼或乘客名單，請確認文字格式', 'error');
+              return;
+            }
+
+            if (planForm.value.startDate) syncDays();
+
+            // 寫入去程航班至 Day 1
+            if (info.outObj && planForm.value.days && planForm.value.days.length > 0) {
+              const d1 = planForm.value.days[0];
+              if (!d1.items) d1.items = [];
+              d1.items.unshift({
+                id: uid(),
+                type: 'flight',
+                time: info.outObj.depTime,
+                title: `${info.airline}（去程）`,
+                location: `${info.outObj.depIata} 機場`,
+                cost: 0,
+                currency: info.currency,
+                isPotential: false,
+                tip: info.pnr ? `預訂代號：${info.pnr}` : '',
+                flAirline: info.airline,
+                flCode: '',
+                flDepAirport: `${info.outObj.depIata} 機場`,
+                flDepIata: info.outObj.depIata,
+                flArrTime: info.outObj.arrTime,
+                flArrAirport: `${info.outObj.arrIata} 機場`,
+                flArrIata: info.outObj.arrIata,
+                flDuration: '',
+                flPnr: info.pnr ? `PNR: ${info.pnr}` : '',
+                flStopCity: '',
+                flStopWait: '',
+                flNextCode: '',
+                flBagChecked: '',
+                flBagCabin: '7kg',
+                place: `${info.outObj.depIata} ➔ ${info.outObj.arrIata}`,
+                note: info.pnr ? `預訂代號 ${info.pnr}` : ''
+              });
+            }
+
+            // 寫入回程航班至最後一天
+            if (info.retObj && planForm.value.days && planForm.value.days.length > 1) {
+              const lastDay = planForm.value.days[planForm.value.days.length - 1];
+              if (!lastDay.items) lastDay.items = [];
+              lastDay.items.unshift({
+                id: uid(),
+                type: 'flight',
+                time: info.retObj.depTime,
+                title: `${info.airline}（回程）`,
+                location: `${info.retObj.depIata} 機場`,
+                cost: 0,
+                currency: info.currency,
+                isPotential: false,
+                tip: info.pnr ? `預訂代號：${info.pnr}，建議提早 2.5 小時抵達機場報到` : '',
+                flAirline: info.airline,
+                flCode: '',
+                flDepAirport: `${info.retObj.depIata} 機場`,
+                flDepIata: info.retObj.depIata,
+                flArrTime: info.retObj.arrTime,
+                flArrAirport: `${info.retObj.arrIata} 機場`,
+                flArrIata: info.retObj.arrIata,
+                flDuration: '',
+                flPnr: info.pnr ? `PNR: ${info.pnr}` : '',
+                flStopCity: '',
+                flStopWait: '',
+                flNextCode: '',
+                flBagChecked: '',
+                flBagCabin: '7kg',
+                place: `${info.retObj.depIata} ➔ ${info.retObj.arrIata}`,
+                note: info.pnr ? `預訂代號 ${info.pnr}` : ''
+              });
+            }
+
+            // 寫入乘客名單至同行家人（自動排除重複英文姓名）
+            if (info.passengers.length > 0) {
+              if (!planForm.value.jFamily) planForm.value.jFamily = [];
+              const existingEng = new Set(planForm.value.jFamily.map((f) => (f.engName || '').toUpperCase()));
+              info.passengers.forEach((p, idx) => {
+                if (!existingEng.has(p.engName)) {
+                  planForm.value.jFamily.push({
+                    id: uid(),
+                    avatar: p.avatar,
+                    name: `${p.name} #${planForm.value.jFamily.length + 1}`,
+                    engName: p.engName,
+                    passport: '',
+                    expiry: '',
+                    phone: '',
+                    seat: p.seat,
+                    note: p.note
+                  });
+                }
+              });
+            }
+
+            // 寫入總機票支出
+            if (info.totalCost > 0) {
+              if (!planForm.value.jExpenses) planForm.value.jExpenses = [];
+              planForm.value.jExpenses.unshift({
+                id: uid(),
+                title: `${info.airline} 機票費用 ${info.pnr ? '(' + info.pnr + ')' : ''}`,
+                amount: info.totalCost,
+                currency: info.currency,
+                payMethod: 'card',
+                hasFee: false
+              });
+            }
+
+            showJSmartImportModal.value = false;
+            notify('已成功智慧解析並匯入航班與乘客資料！');
+          };
+
+          // 從其他預約旅程一鍵匯入常駐家族成員（英文拼音、護照號碼、效期永久沿用）
+          const importFamilyFromOtherPlans = () => {
+            if (!planForm.value) return;
+            if (!planForm.value.jFamily) planForm.value.jFamily = [];
+            const existingEng = new Set(planForm.value.jFamily.map((f) => (f.engName || '').toUpperCase()).filter(Boolean));
+            const existingNames = new Set(planForm.value.jFamily.map((f) => (f.name || '').trim()).filter(Boolean));
+
+            let importedCount = 0;
+            plans.value.forEach((p) => {
+              if (p.id === planForm.value.id || !Array.isArray(p.jFamily)) return;
+              p.jFamily.forEach((fam) => {
+                const engKey = (fam.engName || '').toUpperCase();
+                const nameKey = (fam.name || '').trim();
+                if ((engKey && existingEng.has(engKey)) || (!engKey && nameKey && existingNames.has(nameKey))) return;
+                if (engKey) existingEng.add(engKey);
+                if (nameKey) existingNames.add(nameKey);
+                planForm.value.jFamily.push({
+                  id: uid(),
+                  avatar: fam.avatar || '👩',
+                  name: fam.name || '',
+                  engName: fam.engName || '',
+                  passport: fam.passport || '',
+                  expiry: fam.expiry || '',
+                  phone: fam.phone || '',
+                  seat: '',
+                  note: fam.note || ''
+                });
+                importedCount++;
+              });
+            });
+
+            if (importedCount > 0) {
+              notify(`已從歷史旅程匯入 ${importedCount} 位常駐家族成員！`);
+            } else {
+              notify('目前其他旅程尚無可匯入的新家族成員（或已全部在名單中）', 'error');
+            }
           };
 
           const addJFamilyMember = () => {
@@ -4470,7 +4791,8 @@
             showJRateModal, jRates, jRateStatusText, openJRateModal, fetchLiveJRates, saveJRates, calcJTwd,
             jNewExp, quickJExpenseFromItem, addJExpense, jTotalExpenseTwd, jCardExpenseTwd, jCashExpenseTwd,
             showJBudgetModal, jPotentialItemsList, jPotentialTotalTwd, openJBudgetModal,
-            addJFamilyMember, copyTextQuick,
+            showJSmartImportModal, jSmartImportRawText, openJSmartImportModal, fillVietjetSampleText, parsedSmartFlightPreview, applySmartFlightImport,
+            importFamilyFromOtherPlans, addJFamilyMember, copyTextQuick,
             showJShareModal, jShareMode, jLineShareText, openJShareModal,
             showAnalyticsModal, analyticsDrill, analyticsListRef, locationSummaryList,
             analyticsDrillTitle, analyticsDrillItems, openAnalytics, selectAnalyticsDrill, openDrillItem,

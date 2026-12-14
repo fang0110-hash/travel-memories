@@ -10,8 +10,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="旅の記錄" />
     <meta name="mobile-web-app-capable" content="yes" />
-   <link rel="icon" type="image/png" href="./icon.png" />
-   <link rel="apple-touch-icon" href="./icon.png" />
+    <link rel="icon" type="image/png" href="./icon.png" />
+    <link rel="apple-touch-icon" href="./icon.png" />
     <link id="dynamic-manifest" rel="manifest" href="" />
 
     <!-- 1. 優先載入三組專屬沉穩專業色票，避免載入閃爍 (FOUC) -->
@@ -129,7 +129,6 @@
         box-sizing: border-box;
       }
 
-      /* 嚴格防水平捲動（使用 clip 不會破壞 sticky 與 fixed 定位） */
       html, body {
         max-width: 100%;
         width: 100%;
@@ -220,9 +219,22 @@
         background: linear-gradient(155deg, rgba(255, 255, 255, 0.09) 0%, rgba(0, 0, 0, 0.15) 100%);
       }
 
+      /* J人出國規劃器專用票根切角 */
+      .ticket-notch-l, .ticket-notch-r {
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        background-color: var(--color-card);
+        border-radius: 9999px;
+        top: 50%;
+        transform: translateY(-50%);
+        border: 1px solid var(--color-borderline);
+      }
+      .ticket-notch-l { left: -8px; }
+      .ticket-notch-r { right: -8px; }
+
       /* ==================================================
-         右下角固定全息邊框懸浮主按鈕 (Holographic Conic Border + Multi-layer Outer Glow)
-         青藍 (Cyan)・紫羅蘭 (Violet)・洋紅 (Magenta)・微黃 (Warm Yellow)
+         右下角固定全息邊框懸浮主按鈕
          ================================================== */
       @keyframes holoSpin {
         0% { transform: rotate(0deg); }
@@ -265,7 +277,6 @@
         transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
       }
 
-      /* 外層模糊擴散光暈 (Outer Glow + Blur) */
       .holo-orb-aura {
         position: absolute;
         inset: -5px;
@@ -278,7 +289,6 @@
         z-index: 0;
       }
 
-      /* 銳利錐形漸層全息邊框 (Conic Holographic Border) */
       .holo-orb-ring {
         position: absolute;
         inset: 0;
@@ -310,7 +320,6 @@
         pointer-events: none;
       }
 
-      /* 主體毛玻璃內核與微光折射 */
       .holo-orb-core {
         position: relative;
         width: 100%;
@@ -334,7 +343,6 @@
         pointer-events: none;
       }
 
-      /* 懸停時擴散光圈半徑並加速漸層旋轉 */
       .holo-orb-shell:hover {
         transform: scale(1.07);
       }
@@ -356,7 +364,6 @@
         animation-duration: 1.8s;
       }
 
-      /* 點擊按壓回饋 */
       .holo-orb-shell:active {
         transform: scale(0.94);
       }
@@ -365,7 +372,6 @@
         filter: blur(8px);
       }
 
-      /* 展開的旅行票券感膠囊按鈕 */
       .travel-pill {
         border-radius: 9999px;
         backdrop-filter: blur(14px);
@@ -379,7 +385,6 @@
         transform: translateX(-2px) scale(0.97);
       }
 
-      /* 獨立回頂端按鈕 */
       .back-top-btn {
         width: 42px;
         height: 42px;
@@ -394,7 +399,6 @@
         color: var(--color-primary);
       }
 
-      /* 膠囊展開動畫 */
       .fab-menu-enter-active,
       .fab-menu-leave-active {
         transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
@@ -441,7 +445,7 @@
         <p class="text-white font-bold tracking-widest font-serif-tc text-sm text-center">{{ loadingMsg }}</p>
       </div>
 
-      <!-- 全域質感通知條 (Toast，取代原生 alert) -->
+      <!-- 全域質感通知條 (Toast) -->
       <div class="fixed top-4 left-1/2 -translate-x-1/2 z-[150] w-[calc(100%-2rem)] max-w-md pointer-events-none flex flex-col gap-2">
         <div
           v-for="t in toasts"
@@ -456,7 +460,7 @@
         </div>
       </div>
 
-      <!-- 全域確認對話框 (取代原生 confirm) -->
+      <!-- 全域確認對話框 -->
       <div v-if="confirmState.show" class="fixed inset-0 bg-black/80 backdrop-blur-md z-[140] flex items-center justify-center p-4">
         <div class="bg-theme-card border border-theme rounded-3xl w-full max-w-sm p-5 sm:p-6 shadow-2xl space-y-4">
           <div class="flex items-center gap-3">
@@ -482,28 +486,24 @@
         </div>
       </div>
 
-      <!-- 1. 頂部導覽列（極簡、RWD 不折行） -->
+      <!-- 1. 頂部導覽列 -->
       <header class="sticky top-0 z-40 bg-theme-header backdrop-blur-xl border-b border-theme">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 min-w-0">
-<!-- 左側品牌 -->
-<div class="flex items-center gap-2.5 min-w-0 cursor-pointer shrink-0" @click="scrollToTop">
-  <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl overflow-hidden border border-primary-theme/50 shadow-lg shrink-0 bg-theme-card flex items-center justify-center">
-    <img
-      src="./icon.png?v=2"
-      alt="旅の記錄"
-      class="w-full h-full object-cover"
-    />
-  </div>
-  <div class="min-w-0">
-    <div class="flex items-center gap-1.5">
-      <h1 class="text-base sm:text-xl font-bold font-serif-tc text-white tracking-tight whitespace-nowrap">旅の記錄</h1>
-      <span class="text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full bg-accent-soft text-primary-theme border border-primary-theme/40 font-sans whitespace-nowrap shrink-0">MEMORIES</span>
-    </div>
-    <p class="text-[10px] sm:text-[11px] text-theme-muted hidden sm:block tracking-wide truncate">珍藏每一段旅程的溫度與足跡</p>
-  </div>
-</div>
+          <!-- 左側品牌 -->
+          <div class="flex items-center gap-2.5 min-w-0 cursor-pointer shrink-0" @click="scrollToTop">
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl overflow-hidden border border-primary-theme/50 shadow-lg shrink-0 bg-theme-card flex items-center justify-center">
+              <img src="./icon.png?v=2" alt="旅の記錄" class="w-full h-full object-cover" onerror="this.style.display='none'" />
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <h1 class="text-base sm:text-xl font-bold font-serif-tc text-white tracking-tight whitespace-nowrap">旅の記錄</h1>
+                <span class="text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full bg-accent-soft text-primary-theme border border-primary-theme/40 font-sans whitespace-nowrap shrink-0">MEMORIES</span>
+              </div>
+              <p class="text-[10px] sm:text-[11px] text-theme-muted hidden sm:block tracking-wide truncate">珍藏每一段旅程的溫度與足跡</p>
+            </div>
+          </div>
 
-          <!-- 中央快速統計膠囊（桌機顯示） -->
+          <!-- 中央快速統計膠囊 -->
           <div class="hidden lg:flex items-center gap-4 px-4 py-1.5 rounded-full bg-theme-card border border-theme text-xs text-slate-200 shadow-sm shrink-0">
             <button type="button" @click="openAnalytics('trips')" class="flex items-center gap-1.5 hover:text-primary-theme transition-colors whitespace-nowrap">
               <i class="fas fa-book-open text-[#F3DBDF]"></i>
@@ -577,7 +577,6 @@
               <div class="absolute top-0 inset-x-0 h-16 bg-gradient-to-b from-black/45 to-transparent pointer-events-none"></div>
             </div>
 
-            <!-- 上方資訊與暫停鈕 -->
             <div class="absolute top-3 sm:top-4 inset-x-3 sm:inset-x-6 lg:inset-x-8 z-20 flex items-center justify-between gap-2 pointer-events-auto">
               <span class="bg-black/60 backdrop-blur-md text-primary-theme border border-primary-theme/40 px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold flex items-center gap-1.5 shadow-lg whitespace-nowrap">
                 <i class="fas fa-sparkles text-[10px]"></i> 精選相片
@@ -594,7 +593,6 @@
               </button>
             </div>
 
-            <!-- 左右切換鈕 -->
             <button
               v-if="carouselTrips.length > 1"
               type="button"
@@ -615,7 +613,6 @@
               <i class="fas fa-chevron-right text-sm sm:text-base"></i>
             </button>
 
-            <!-- 底部標題與縮圖列 -->
             <div class="absolute bottom-0 inset-x-0 z-20 p-3.5 sm:p-6 lg:p-8 pointer-events-none">
               <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-end justify-between gap-3">
                 <div class="max-w-2xl min-w-0 pointer-events-auto">
@@ -650,7 +647,6 @@
                   </div>
                 </div>
 
-                <!-- 縮圖快速切換（內部橫向捲動，不撐開頁面） -->
                 <div
                   v-if="carouselTrips.length > 1"
                   class="pointer-events-auto hidden sm:flex items-center gap-2 overflow-x-auto p-1.5 rounded-2xl bg-black/60 backdrop-blur-md border border-white/10 shadow-2xl max-w-full md:max-w-md scrollbar-none"
@@ -678,12 +674,10 @@
         </div>
       </section>
 
-      <!-- 3. 主要旅程記錄區域（專注於閱讀，零水平捲動） -->
+      <!-- 3. 主要旅程記錄區域 -->
       <main class="flex-1 max-w-7xl mx-auto w-full px-3 sm:px-6 lg:px-8 py-6 sm:py-8 pb-28">
-        <!-- 搜尋與閱讀模式控制列 -->
         <div class="mb-6 space-y-4">
           <div class="flex flex-col xl:flex-row xl:items-center gap-3 border-b border-theme pb-4">
-            <!-- 搜尋輸入框 -->
             <div class="relative flex-1 min-w-0 w-full" ref="searchContainerRef">
               <div class="relative">
                 <i data-lucide="search" class="w-4 h-4 text-theme-muted absolute left-3.5 top-1/2 -translate-y-1/2"></i>
@@ -729,7 +723,6 @@
               </div>
             </div>
 
-            <!-- 字體 / 視圖切換（字級已移至主題設定） -->
             <div class="flex flex-wrap items-center gap-2 w-full xl:w-auto">
               <div class="inline-flex items-center gap-0.5 p-1 rounded-2xl bg-theme-card border border-theme" role="group" aria-label="切換字體">
                 <button type="button" @click="setFontStyle('serif')" :class="fontStyle === 'serif' ? 'btn-primary-glow font-bold' : 'text-theme-muted hover:text-white'" class="px-2.5 py-1.5 rounded-xl text-[11px] whitespace-nowrap transition-colors">宋體</button>
@@ -753,9 +746,7 @@
             </div>
           </div>
 
-          <!-- 分類膠囊（圖示＋專屬辨識色邊框，自然折行免左右滑動） & 年份下拉選單 -->
           <div class="flex flex-col md:flex-row md:items-start justify-between gap-4 min-w-0">
-            <!-- 左側：旅程分類 -->
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between md:justify-start gap-2 mb-2">
                 <span class="text-xs font-semibold text-theme-muted tracking-wide">旅程分類</span>
@@ -783,7 +774,6 @@
               </div>
             </div>
 
-            <!-- 右側：旅程年份下拉選單 -->
             <div class="w-full sm:w-48 md:w-44 shrink-0">
               <label for="trip-year-select" class="block text-xs font-semibold text-theme-muted tracking-wide mb-2">
                 旅程年份
@@ -806,7 +796,6 @@
           </div>
         </div>
 
-        <!-- 空白狀態 -->
         <div v-if="filteredTrips.length === 0" class="flex flex-col items-center justify-center py-20 text-center px-4">
           <div class="w-20 h-20 bg-theme-card rounded-full flex items-center justify-center mb-4 border border-theme text-theme-muted">
             <i data-lucide="inbox" class="w-8 h-8"></i>
@@ -999,10 +988,9 @@
         </div>
       </footer>
 
-      <!-- 5. 右下角固定懸浮操作區（不隨畫面捲動移動） -->
+      <!-- 5. 右下角固定懸浮操作區 -->
       <div v-if="fabOpen" @click="fabOpen = false" class="fixed inset-0 bg-black/35 backdrop-blur-[2px] z-40"></div>
       <div class="fixed right-4 sm:right-6 bottom-5 sm:bottom-6 z-50 flex flex-col items-end gap-2.5" style="padding-bottom: env(safe-area-inset-bottom);">
-        <!-- 展開後的五個旅行功能膠囊 -->
         <transition name="fab-menu">
           <div v-if="fabOpen" class="flex flex-col items-end gap-2 mb-1">
             <button
@@ -1058,7 +1046,6 @@
           </div>
         </transition>
 
-        <!-- 獨立回到頂端按鈕（直接放於主體按鈕正上方父層） -->
         <button
           v-show="showBackToTop && !fabOpen"
           type="button"
@@ -1070,7 +1057,6 @@
           <i class="fas fa-chevron-up text-sm"></i>
         </button>
 
-        <!-- 主體全息邊框＋多層外發光懸浮按鈕 -->
         <button
           type="button"
           @click="fabOpen = !fabOpen"
@@ -1093,10 +1079,9 @@
 
       <!-- ================= MODALS 視窗區 ================= -->
 
-      <!-- A. 足跡數據 Bento Grid 獨立彈窗（緊湊指標列 + 點擊鑽取清單） -->
+      <!-- A. 足跡數據 Bento Grid 獨立彈窗 -->
       <div v-if="showAnalyticsModal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-2.5 sm:p-5">
         <div class="bg-theme-card rounded-3xl w-full max-w-4xl max-h-[92vh] overflow-hidden border border-theme shadow-2xl flex flex-col">
-          <!-- 標題列 -->
           <div class="px-4 sm:px-6 py-3.5 border-b border-theme flex items-center justify-between gap-3 shrink-0">
             <div class="flex items-center gap-2.5 min-w-0">
               <div class="w-9 h-9 rounded-xl bg-accent-soft border border-primary-theme/40 flex items-center justify-center text-primary-theme shrink-0">
@@ -1112,9 +1097,7 @@
             </button>
           </div>
 
-          <!-- 內容捲動區 -->
           <div class="p-3.5 sm:p-5 overflow-y-auto overflow-x-hidden space-y-4 flex-1">
-            <!-- 1. 緊湊單排 Bento 指標方塊 -->
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
               <button
                 type="button"
@@ -1182,7 +1165,6 @@
               </button>
             </div>
 
-            <!-- 2. 輕量雙圖表區（點擊扇形或長條直接鑽取） -->
             <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5">
               <div class="md:col-span-5 bento-card p-3.5 flex flex-col">
                 <div class="flex items-center justify-between mb-2">
@@ -1205,7 +1187,6 @@
               </div>
             </div>
 
-            <!-- 3. 互動展開清單區 -->
             <div ref="analyticsListRef" class="bento-card p-3.5 sm:p-4 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-theme">
                 <div class="flex items-center gap-2 min-w-0">
@@ -1223,7 +1204,6 @@
                 </button>
               </div>
 
-              <!-- 地點快速篩選膠囊 -->
               <div v-if="analyticsDrill.type === 'locations'" class="flex flex-wrap gap-1.5">
                 <button
                   v-for="loc in locationSummaryList"
@@ -1237,7 +1217,6 @@
                 </button>
               </div>
 
-              <!-- 年份快速篩選膠囊 -->
               <div v-if="analyticsDrill.type === 'years'" class="flex flex-wrap gap-1.5">
                 <button
                   v-for="yr in availableYears"
@@ -1251,7 +1230,6 @@
                 </button>
               </div>
 
-              <!-- 實際展開項目清單 -->
               <div v-if="analyticsDrillItems.length === 0" class="text-center py-8 text-xs text-theme-muted">
                 此篩選條件目前沒有資料
               </div>
@@ -1309,7 +1287,6 @@
           </div>
 
           <div class="p-4 sm:p-6 space-y-6">
-            <!-- 3 組專屬色票選擇 -->
             <div>
               <label class="text-xs font-bold uppercase tracking-wider text-slate-200 flex items-center gap-2 mb-3">
                 <i class="fas fa-swatchbook text-primary-theme"></i> 專屬沉穩專業色票（點擊立即套用）
@@ -1351,11 +1328,10 @@
               </div>
             </div>
 
-            <!-- 雲端試算表 API 連線設定 -->
             <div class="bg-black/25 p-4 rounded-2xl border border-theme space-y-3">
               <div class="flex items-center justify-between gap-2">
                 <label class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                  <i class="fas fa-cloud text-[#9EB5C3]"></i> Google 試算表雲端 API 網址 (Vercel 託管用)
+                  <i class="fas fa-cloud text-[#9EB5C3]"></i> Google 試算表雲端 API 網址
                 </label>
                 <span class="text-[10px] px-2 py-0.5 rounded-full" :class="isCloudConnected ? 'bg-emerald-500/20 text-emerald-300' : 'bg-[#EEE2B6]/20 text-[#EEE2B6]'">
                   {{ isCloudConnected ? '已連線雲端' : '本機模式' }}
@@ -1377,7 +1353,6 @@
               </div>
             </div>
 
-            <!-- 字型風格 -->
             <div>
               <label class="text-xs font-bold uppercase tracking-wider text-slate-200 flex items-center gap-2 mb-3">
                 <i class="fas fa-font text-primary-theme"></i> 字型排版風格
@@ -1402,7 +1377,6 @@
               </div>
             </div>
 
-            <!-- 閱讀字級設定（自工具列移入） -->
             <div>
               <label class="text-xs font-bold uppercase tracking-wider text-slate-200 flex items-center gap-2 mb-3">
                 <i class="fas fa-text-height text-primary-theme"></i> 閱讀字級大小
@@ -1438,7 +1412,6 @@
               </div>
             </div>
 
-            <!-- 橫幅輪播張數 -->
             <div class="bg-black/25 p-4 rounded-2xl border border-theme">
               <div class="flex items-center justify-between mb-2">
                 <span class="text-xs text-slate-200 font-bold"><i class="fas fa-images text-primary-theme mr-1.5"></i>首頁橫幅輪播張數</span>
@@ -1455,7 +1428,7 @@
         </div>
       </div>
 
-      <!-- C. 回憶詳情 Modal（含「轉為預約行程」一鍵轉換） -->
+      <!-- C. 回憶詳情 Modal -->
       <div v-if="showDetailModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-6">
         <div class="bg-theme-card rounded-3xl w-full max-w-3xl max-h-[90vh] overflow-y-auto overflow-x-hidden shadow-2xl border border-theme relative flex flex-col">
           <button type="button" @click="showDetailModal = false" class="absolute top-3.5 right-3.5 w-9 h-9 bg-black/70 hover:bg-black text-white rounded-full flex items-center justify-center transition-colors z-10 border border-white/20">
@@ -1517,7 +1490,6 @@
               </div>
             </div>
 
-            <!-- 底部操作按鈕列（含轉為預約行程） -->
             <div class="flex flex-wrap justify-between items-center gap-2.5 pt-4 border-t border-theme mt-auto">
               <div class="flex flex-wrap items-center gap-2">
                 <button type="button" @click="deleteTrip(currentTrip.id)" class="text-[#EECCD1] hover:bg-[#EECCD1]/15 px-3 py-2 rounded-xl text-xs font-bold transition-colors">
@@ -1612,7 +1584,6 @@
               </div>
             </div>
 
-            <!-- 封面照片區塊 -->
             <div class="bg-black/25 p-4 rounded-2xl border border-theme space-y-3">
               <label class="block text-xs sm:text-sm font-bold text-slate-200 flex items-center gap-2">
                 <i class="fas fa-image text-primary-theme"></i> 封面相片與焦點 (1600px 高清上傳)
@@ -1638,7 +1609,6 @@
               </div>
             </div>
 
-            <!-- 雲端相簿資料夾 -->
             <div class="bg-black/25 p-4 rounded-2xl border border-theme space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <label class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
@@ -1718,14 +1688,14 @@
         </div>
       </div>
 
-      <!-- E. 預約行程 Modal（全新整合・支援雙向互轉・日期新到舊排序） -->
+      <!-- E. 預約行程 Modal（含國內預約規劃 & 「出國」專屬全 J 人出國規劃器） -->
       <div v-if="showPlanModal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-2.5 sm:p-6">
         <div class="bg-theme-card rounded-3xl w-full max-w-5xl h-[92vh] overflow-hidden border border-theme shadow-2xl flex flex-col">
           <!-- 標題列 -->
           <div class="p-3.5 sm:p-4 border-b border-theme flex items-center justify-between gap-2 shrink-0">
             <h3 class="font-bold font-serif-tc text-white text-base sm:text-lg flex items-center gap-2 truncate">
-              <i class="fas fa-calendar-check text-[#EEE2B6]"></i>
-              <span>{{ planForm ? (planForm.name || '編輯預約行程') : '預約行程管理' }}</span>
+              <i class="fas" :class="planForm && planForm.category === '出國' ? 'fa-plane-departure text-[#F3DBDF]' : 'fa-calendar-check text-[#EEE2B6]'"></i>
+              <span>{{ planForm ? (planForm.name || (planForm.category === '出國' ? '全 J 人出國規劃器' : '編輯預約行程')) : '預約行程管理' }}</span>
             </h3>
             <div class="flex items-center gap-2 shrink-0">
               <button v-if="planForm" type="button" @click="planForm = null; convertingFromTripId = null" class="px-3 py-1.5 rounded-xl bg-black/30 hover:bg-black/50 border border-theme text-xs text-slate-200 whitespace-nowrap">
@@ -1755,7 +1725,7 @@
 
             <div v-if="!plans.length" class="text-center text-theme-muted text-sm py-16 px-4">
               <i class="fas fa-suitcase-rolling text-3xl mb-3 block opacity-50"></i>
-              還沒有預約行程，點選上方分類開始規劃，或從既有的旅程回憶點選「轉為預約行程」吧！
+              還沒有預約行程，點選上方分類開始規劃（點「＋ 出國」可開啟全 J 人出國規劃器）！
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -1781,7 +1751,10 @@
                 </div>
                 <div class="text-[11px] text-theme-muted mt-1 flex items-center justify-between">
                   <span>準備完成度 {{ planProgress(p) }}%</span>
-                  <span>{{ (p.days || []).length }} 天行程</span>
+                  <span>
+                    <template v-if="p.category === '出國'">✈️ J人出國規劃 · {{ (p.days || []).length }} 天</template>
+                    <template v-else>{{ (p.days || []).length }} 天行程</template>
+                  </span>
                 </div>
               </article>
             </div>
@@ -1789,7 +1762,6 @@
 
           <!-- 預約行程編輯器 -->
           <div v-else class="flex flex-col flex-1 min-h-0">
-            <!-- 若是由舊回憶轉換而來，顯示貼心提示與是否移除原紀錄選項 -->
             <div v-if="convertingFromTripId" class="px-4 py-2.5 bg-[#EEE2B6]/15 border-b border-[#EEE2B6]/40 flex flex-wrap items-center justify-between gap-2 text-xs">
               <span class="text-[#EEE2B6] font-bold"><i class="fas fa-wand-magic-sparkles mr-1.5"></i>正將既有行程轉為預約行程</span>
               <label class="flex items-center gap-2 text-slate-100 cursor-pointer select-none">
@@ -1798,7 +1770,7 @@
               </label>
             </div>
 
-            <!-- 基本資訊列（手機友善響應式網格） -->
+            <!-- 基本資訊列 -->
             <div class="p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-2.5 border-b border-theme text-sm shrink-0">
               <input v-model="planForm.name" placeholder="行程名稱 *" class="sm:col-span-2 bg-black/30 border border-theme rounded-xl px-3 py-2 text-white outline-none focus:border-primary-theme" />
               <select v-model="planForm.category" @change="applyTemplate(planForm.category)" class="bg-black/30 border border-theme rounded-xl px-3 py-2 text-white outline-none">
@@ -1812,114 +1784,474 @@
               <input v-model="planForm.location" placeholder="主要地點" class="sm:col-span-2 md:col-span-6 bg-black/30 border border-theme rounded-xl px-3 py-2 text-white outline-none focus:border-primary-theme" />
             </div>
 
-            <!-- 分頁籤（自動換行） -->
-            <div class="px-3.5 sm:px-4 pt-3 pb-1 flex flex-wrap gap-2 shrink-0">
-              <button
-                v-for="t in [['prep','事前準備'],['info','預約資訊確認'],['days','每日行程'],['pocket','口袋名單']]"
-                :key="t[0]"
-                type="button"
-                @click="planTab = t[0]"
-                :class="planTab === t[0] ? 'btn-primary-glow font-bold' : 'bg-black/30 border border-theme text-slate-300'"
-                class="px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap transition-colors"
-              >
-                {{ t[1] }}
-              </button>
-            </div>
+            <!-- ==================== 分流 A：出國類別專屬「全 J 人出國規劃器」 ==================== -->
+            <template v-if="planForm.category === '出國'">
+              <div class="px-3.5 sm:px-4 pt-3 pb-2 border-b border-theme/70 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <div class="flex flex-wrap gap-1.5">
+                  <button
+                    v-for="t in [['j_days','每日行程'],['j_expense','個人旅費'],['j_tips','旅行 TIP'],['j_family','同行家人'],['info','預約資訊']]"
+                    :key="t[0]"
+                    type="button"
+                    @click="planTab = t[0]"
+                    :class="planTab === t[0] ? 'btn-primary-glow font-bold' : 'bg-black/30 border border-theme text-slate-300'"
+                    class="px-3 py-1.5 rounded-full text-xs whitespace-nowrap transition-colors"
+                  >
+                    {{ t[1] }}
+                  </button>
+                </div>
 
-            <!-- 分頁內容區 -->
-            <div class="flex-1 overflow-y-auto overflow-x-hidden p-3.5 sm:p-4 space-y-3">
-              <!-- 分頁 1：事前準備 -->
-              <template v-if="planTab === 'prep'">
+                <div class="flex items-center gap-1.5">
+                  <button type="button" @click="openJRateModal" class="px-2.5 py-1.5 rounded-full bg-black/35 hover:bg-black/55 border border-theme text-[#EEE2B6] text-[11px] font-bold flex items-center gap-1">
+                    <i class="fas fa-coins"></i> 匯率
+                  </button>
+                  <button type="button" @click="openJBudgetModal" class="px-2.5 py-1.5 rounded-full bg-black/35 hover:bg-black/55 border border-theme text-[#9EB5C3] text-[11px] font-bold flex items-center gap-1">
+                    <i class="fas fa-calculator"></i> 預算
+                  </button>
+                  <button type="button" @click="openJShareModal" class="px-3 py-1.5 rounded-full bg-[#F3DBDF]/20 hover:bg-[#F3DBDF]/30 border border-[#F3DBDF]/50 text-[#F3DBDF] text-[11px] font-bold flex items-center gap-1">
+                    <i class="fab fa-line"></i> 複製 LINE
+                  </button>
+                </div>
+              </div>
+
+              <!-- 出國子分頁 1：J人每日行程時間軸 -->
+              <div v-if="planTab === 'j_days'" class="flex-1 overflow-y-auto overflow-x-hidden p-3.5 sm:p-4 space-y-3.5">
+                <div v-if="!planForm.days.length" class="text-xs text-theme-muted bg-black/25 p-4 rounded-2xl border border-theme text-center">
+                  請先在上方設定「啟程／歸程日期」，系統會自動建立對應天數的出國時間軸！
+                </div>
+
+                <template v-else>
+                  <div class="space-y-2">
+                    <div class="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1">
+                      <button
+                        v-for="(d, i) in planForm.days"
+                        :key="d.id"
+                        type="button"
+                        @click="activeDay = i; jFilterType = 'all'"
+                        :class="activeDay === i ? 'btn-primary-glow font-bold' : 'bg-black/30 border border-theme text-slate-300'"
+                        class="px-3.5 py-1.5 rounded-2xl text-xs whitespace-nowrap shrink-0 flex flex-col items-center"
+                      >
+                        <span class="text-[10px] opacity-80">DAY {{ i + 1 }}</span>
+                        <span>{{ d.date.slice(5) }} ({{ getWeekdayLabel(d.date) }})</span>
+                      </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex flex-wrap gap-1.5">
+                        <button
+                          v-for="f in [['all','全部'],['spot','景點'],['food','美食'],['transit','交通航班'],['hotel','住宿'],['potential','潛在花費']]"
+                          :key="f[0]"
+                          type="button"
+                          @click="jFilterType = f[0]"
+                          :class="jFilterType === f[0] ? 'bg-primary-theme/25 border-primary-theme text-white font-bold' : 'bg-black/25 border-theme text-theme-muted'"
+                          class="px-2.5 py-1 rounded-full border text-[11px] transition"
+                        >
+                          {{ f[1] }}
+                        </button>
+                      </div>
+
+                      <button type="button" @click="openJItemModal(null)" class="btn-primary-glow px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 shadow">
+                        <i class="fas fa-plus"></i> 新增行程 / 航班
+                      </button>
+                    </div>
+                  </div>
+
+                  <div v-if="planForm.days[activeDay]" class="bg-black/25 border border-theme rounded-2xl px-3.5 py-2 flex items-center gap-2">
+                    <i class="fas fa-map-pin text-primary-theme text-xs"></i>
+                    <input v-model="planForm.days[activeDay].title" placeholder="輸入當日區域或住宿主題（例如：桃園起飛 ➔ 阿布達比轉機 ➔ 蘇黎世）" class="flex-1 bg-transparent text-xs text-white outline-none" />
+                  </div>
+
+                  <div v-if="filteredJDayItems.length === 0" class="text-center py-10 text-xs text-theme-muted bg-black/15 rounded-2xl border border-dashed border-theme">
+                    此分類尚無行程，點擊上方「＋ 新增行程 / 航班」開始安排！
+                  </div>
+
+                  <div class="space-y-3">
+                    <div v-for="item in filteredJDayItems" :key="item.id">
+                      <!-- 1. 登機證風格完整機票卡片 -->
+                      <div v-if="item.type === 'flight'" class="rounded-2xl bg-black/35 border border-[#9EB5C3]/50 p-3.5 relative overflow-hidden space-y-2.5">
+                        <div class="ticket-notch-l"></div>
+                        <div class="ticket-notch-r"></div>
+                        <div class="flex items-center justify-between gap-2 pb-2 border-b border-dashed border-theme">
+                          <div class="flex items-center gap-2 min-w-0">
+                            <span class="px-2 py-0.5 rounded-md bg-[#9EB5C3]/20 text-[#9EB5C3] text-[10px] font-bold"><i class="fas fa-plane mr-1"></i>FLIGHT</span>
+                            <span class="text-xs font-bold text-white truncate">{{ item.flAirline || item.title }}</span>
+                            <span v-if="item.flCode" class="px-1.5 py-0.5 rounded bg-black/40 text-[#9EB5C3] font-mono text-[11px] font-bold">{{ item.flCode }}</span>
+                          </div>
+                          <div class="flex items-center gap-1.5 shrink-0">
+                            <span v-if="item.flDuration" class="text-[11px] text-theme-muted font-mono"><i class="far fa-clock mr-1"></i>{{ item.flDuration }}</span>
+                            <button type="button" @click="openJItemModal(item)" class="p-1.5 rounded-lg bg-black/40 text-slate-300 hover:text-white"><i class="fas fa-pen text-[11px]"></i></button>
+                          </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 items-center text-center py-1">
+                          <div class="text-left">
+                            <div class="text-[10px] text-[#9EB5C3]">起飛</div>
+                            <div class="text-xl font-bold text-white font-mono">{{ item.flDepIata || 'TPE' }}</div>
+                            <div class="text-[11px] text-slate-300 truncate">{{ item.flDepAirport || '出發機場' }}</div>
+                            <div class="text-xs font-bold text-primary-theme font-mono mt-0.5">{{ item.time }}</div>
+                          </div>
+                          <div class="flex flex-col items-center">
+                            <span v-if="item.flStopCity" class="px-2 py-0.5 rounded-full bg-[#EEE2B6]/15 border border-[#EEE2B6]/40 text-[#EEE2B6] text-[10px] font-bold">轉機 {{ item.flStopCity }}</span>
+                            <span v-else class="px-2 py-0.5 rounded-full bg-[#9EB5C3]/15 border border-[#9EB5C3]/40 text-[#9EB5C3] text-[10px] font-bold">直飛航線</span>
+                            <div class="w-full h-[1px] bg-theme my-1.5 relative">
+                              <i class="fas fa-plane text-[#9EB5C3] text-xs absolute left-1/2 -top-1.5 -translate-x-1/2 bg-theme-card px-1"></i>
+                            </div>
+                            <span v-if="item.flStopWait" class="text-[10px] text-theme-muted font-mono">停 {{ item.flStopWait }} {{ item.flNextCode ? '· 接 ' + item.flNextCode : '' }}</span>
+                          </div>
+                          <div class="text-right">
+                            <div class="text-[10px] text-[#EEE2B6]">抵達</div>
+                            <div class="text-xl font-bold text-white font-mono">{{ item.flArrIata || 'DST' }}</div>
+                            <div class="text-[11px] text-slate-300 truncate">{{ item.flArrAirport || '抵達機場' }}</div>
+                            <div class="text-xs font-bold text-[#EEE2B6] font-mono mt-0.5">{{ item.flArrTime || '--:--' }}</div>
+                          </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-theme/60 text-[11px]">
+                          <span v-if="item.flBagChecked" class="px-2 py-0.5 rounded bg-black/30 border border-theme text-slate-200"><i class="fas fa-suitcase text-primary-theme mr-1"></i>托運 {{ item.flBagChecked }}</span>
+                          <span v-if="item.flBagCabin" class="px-2 py-0.5 rounded bg-black/30 border border-theme text-slate-200"><i class="fas fa-briefcase text-[#9EB5C3] mr-1"></i>手提 {{ item.flBagCabin }}</span>
+                          <span v-if="item.flPnr" class="px-2 py-0.5 rounded bg-black/30 border border-theme text-[#EEE2B6] font-mono">{{ item.flPnr }}</span>
+                        </div>
+
+                        <div v-if="item.tip" class="p-2.5 rounded-xl bg-[#EEE2B6]/10 border border-[#EEE2B6]/30 text-[#F9F6EC] text-xs flex items-start gap-2">
+                          <i class="fas fa-lightbulb text-[#EEE2B6] mt-0.5 shrink-0"></i>
+                          <span>{{ item.tip }}</span>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-1.5 border-t border-theme/60 text-[11px]">
+                          <div>
+                            <span v-if="Number(item.cost) > 0" class="px-2 py-0.5 rounded bg-[#EEE2B6]/15 border border-[#EEE2B6]/40 text-[#EEE2B6] font-mono">{{ item.currency }} {{ item.cost }}</span>
+                          </div>
+                          <div class="flex items-center gap-2">
+                            <button v-if="Number(item.cost) > 0" type="button" @click="quickJExpenseFromItem(item)" class="px-2.5 py-1 rounded-lg bg-primary-theme/20 text-primary-theme font-bold">＋ 記帳</button>
+                            <a v-if="item.flDepAirport" :href="'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(item.flDepAirport)" target="_blank" class="px-2.5 py-1 rounded-lg bg-black/35 border border-theme text-slate-200"><i class="fas fa-location-arrow text-[#9EB5C3] mr-1"></i>機場導航</a>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- 2. 票根式交通卡片 -->
+                      <div v-else-if="item.type === 'transport'" class="rounded-2xl bg-black/35 border border-[#91ACAD]/50 p-3.5 relative overflow-hidden space-y-2.5">
+                        <div class="ticket-notch-l"></div>
+                        <div class="ticket-notch-r"></div>
+                        <div class="flex items-center justify-between gap-2">
+                          <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-md bg-[#91ACAD]/20 text-[#91ACAD] text-[10px] font-bold"><i class="fas fa-train mr-1"></i>{{ item.trMode || '交通' }}</span>
+                            <span class="text-xs font-bold text-white">{{ item.title }}</span>
+                          </div>
+                          <button type="button" @click="openJItemModal(item)" class="p-1.5 rounded-lg bg-black/40 text-slate-300 hover:text-white"><i class="fas fa-pen text-[11px]"></i></button>
+                        </div>
+
+                        <div class="grid grid-cols-3 items-center text-center py-1">
+                          <div class="text-left">
+                            <div class="text-sm font-bold text-white font-mono">{{ item.time }}</div>
+                            <div class="text-xs text-slate-300 truncate">{{ item.trFrom || '出發地' }}</div>
+                          </div>
+                          <div class="flex flex-col items-center">
+                            <span class="text-[10px] text-[#91ACAD] mb-1">直達 / 轉乘</span>
+                            <div class="w-full h-[1px] bg-theme relative">
+                              <span class="w-2 h-2 rounded-full bg-[#91ACAD] absolute left-1/2 -top-1 -translate-x-1/2"></span>
+                            </div>
+                          </div>
+                          <div class="text-right">
+                            <div class="text-sm font-bold text-white font-mono">{{ item.trArrTime || '--:--' }}</div>
+                            <div class="text-xs text-slate-300 truncate">{{ item.trTo || '目的地' }}</div>
+                          </div>
+                        </div>
+
+                        <div v-if="item.trSegments" class="p-2.5 rounded-xl bg-black/30 border border-dashed border-theme text-[11px] text-slate-300 whitespace-pre-line">{{ item.trSegments }}</div>
+
+                        <div v-if="item.tip" class="p-2.5 rounded-xl bg-[#EEE2B6]/10 border border-[#EEE2B6]/30 text-[#F9F6EC] text-xs flex items-start gap-2">
+                          <i class="fas fa-lightbulb text-[#EEE2B6] mt-0.5 shrink-0"></i>
+                          <span>{{ item.tip }}</span>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-1.5 border-t border-theme/60 text-[11px]">
+                          <div>
+                            <span v-if="Number(item.cost) > 0" class="px-2 py-0.5 rounded bg-[#EEE2B6]/15 border border-[#EEE2B6]/40 text-[#EEE2B6] font-mono">{{ item.currency }} {{ item.cost }}</span>
+                          </div>
+                          <div class="flex items-center gap-2">
+                            <button v-if="Number(item.cost) > 0" type="button" @click="quickJExpenseFromItem(item)" class="px-2.5 py-1 rounded-lg bg-primary-theme/20 text-primary-theme font-bold">＋ 記帳</button>
+                            <a v-if="item.location || item.trTo" :href="'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(item.location || item.trTo)" target="_blank" class="px-2.5 py-1 rounded-lg bg-black/35 border border-theme text-slate-200"><i class="fas fa-location-arrow text-[#91ACAD] mr-1"></i>路線</a>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- 3. 景點 / 美食 / 住宿卡片 -->
+                      <div v-else class="rounded-2xl bg-black/30 border border-theme p-3.5 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                          <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-md bg-black/40 text-primary-theme font-mono text-xs font-bold">{{ item.time }}</span>
+                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold" :style="getJItemBadgeStyle(item.type)">{{ getJItemTypeLabel(item.type) }}</span>
+                          </div>
+                          <button type="button" @click="openJItemModal(item)" class="p-1.5 rounded-lg bg-black/40 text-slate-300 hover:text-white"><i class="fas fa-pen text-[11px]"></i></button>
+                        </div>
+                        <h4 class="text-sm sm:text-base font-bold text-white">{{ item.title }}</h4>
+                        <p v-if="item.location" class="text-xs text-theme-muted"><i class="fas fa-map-marker-alt text-[#9EB5C3] mr-1"></i>{{ item.location }}</p>
+                        <div v-if="item.tip" class="p-2.5 rounded-xl bg-[#EEE2B6]/10 border border-[#EEE2B6]/30 text-[#F9F6EC] text-xs flex items-start gap-2">
+                          <i class="fas fa-lightbulb text-[#EEE2B6] mt-0.5 shrink-0"></i>
+                          <span>{{ item.tip }}</span>
+                        </div>
+                        <div class="flex items-center justify-between pt-2 border-t border-theme/60 text-[11px]">
+                          <div>
+                            <span v-if="Number(item.cost) > 0" class="px-2 py-0.5 rounded bg-[#EEE2B6]/15 border border-[#EEE2B6]/40 text-[#EEE2B6] font-mono">{{ item.currency }} {{ item.cost }}</span>
+                          </div>
+                          <div class="flex items-center gap-2">
+                            <button v-if="Number(item.cost) > 0" type="button" @click="quickJExpenseFromItem(item)" class="px-2.5 py-1 rounded-lg bg-primary-theme/20 text-primary-theme font-bold">＋ 記帳</button>
+                            <a v-if="item.location" :href="'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(item.location)" target="_blank" class="px-2.5 py-1 rounded-lg bg-black/35 border border-theme text-slate-200"><i class="fas fa-location-arrow text-primary-theme mr-1"></i>導航</a>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </template>
+              </div>
+
+              <!-- 出國子分頁 2：個人旅費記帳 -->
+              <div v-if="planTab === 'j_expense'" class="flex-1 overflow-y-auto overflow-x-hidden p-3.5 sm:p-4 space-y-4">
+                <div class="rounded-2xl bg-black/35 border border-theme p-4 space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs text-theme-muted">個人實際總支出（自動換算台幣）</span>
+                    <button type="button" @click="openJRateModal" class="text-[11px] px-2.5 py-0.5 rounded-full bg-black/40 border border-theme text-[#EEE2B6] font-mono">
+                      {{ jRateStatusText }}
+                    </button>
+                  </div>
+                  <div class="text-2xl sm:text-3xl font-bold text-white font-mono">
+                    <span class="text-sm text-primary-theme mr-1">NT$</span>{{ jTotalExpenseTwd.toLocaleString() }}
+                  </div>
+                  <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-theme text-xs">
+                    <div class="p-2.5 rounded-xl bg-black/30 border border-theme">
+                      <div class="text-theme-muted"><i class="fas fa-credit-card text-[#9EB5C3] mr-1"></i>刷卡支出</div>
+                      <div class="text-sm font-bold text-white font-mono mt-0.5">NT$ {{ jCardExpenseTwd.toLocaleString() }}</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-black/30 border border-theme">
+                      <div class="text-theme-muted"><i class="fas fa-money-bill-wave text-[#91ACAD] mr-1"></i>現金支出</div>
+                      <div class="text-sm font-bold text-white font-mono mt-0.5">NT$ {{ jCashExpenseTwd.toLocaleString() }}</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="rounded-2xl bg-black/25 border border-theme p-3.5 space-y-2.5 text-xs">
+                  <div class="font-bold text-white flex items-center justify-between">
+                    <span><i class="fas fa-plus-circle text-primary-theme mr-1"></i>新增個人花費</span>
+                    <span class="text-primary-theme font-mono">≈ NT$ {{ calcJTwd(jNewExp.amount, jNewExp.currency, jNewExp.hasFee).toLocaleString() }}</span>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <input v-model="jNewExp.title" placeholder="消費項目（例：超市買水、纜車票）" class="sm:col-span-5 bg-black/35 border border-theme rounded-xl px-3 py-2 text-white outline-none" />
+                    <input type="number" step="0.01" v-model.number="jNewExp.amount" placeholder="金額" class="sm:col-span-2 bg-black/35 border border-theme rounded-xl px-2.5 py-2 text-white font-mono outline-none" />
+                    <select v-model="jNewExp.currency" class="sm:col-span-2 bg-black/35 border border-theme rounded-xl px-2 py-2 text-white font-mono outline-none">
+                      <option value="JPY">JPY</option><option value="CHF">CHF</option><option value="EUR">EUR</option><option value="USD">USD</option><option value="VND">VND</option><option value="KRW">KRW</option><option value="TWD">TWD</option>
+                    </select>
+                    <select v-model="jNewExp.payMethod" class="sm:col-span-3 bg-black/35 border border-theme rounded-xl px-2 py-2 text-white outline-none">
+                      <option value="card">💳 刷卡</option><option value="cash">💵 現金</option>
+                    </select>
+                  </div>
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label class="flex items-center gap-1.5 text-slate-200 cursor-pointer">
+                      <input type="checkbox" v-model="jNewExp.hasFee" class="w-4 h-4" />
+                      <span>加計海外刷卡手續費 (1.5%)</span>
+                    </label>
+                    <button type="button" @click="addJExpense" class="btn-primary-glow px-4 py-1.5 rounded-xl font-bold">記一筆</button>
+                  </div>
+                </div>
+
+                <div class="space-y-2">
+                  <div v-for="(exp, idx) in (planForm.jExpenses || [])" :key="exp.id" class="p-3 rounded-2xl bg-black/25 border border-theme flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5 text-[10px]">
+                        <span class="px-2 py-0.5 rounded bg-black/40 text-slate-200">{{ exp.payMethod === 'card' ? '💳 刷卡' : '💵 現金' }}</span>
+                        <span v-if="exp.hasFee" class="text-[#9EB5C3]">+1.5%手續費</span>
+                      </div>
+                      <div class="text-sm font-bold text-white truncate mt-1">{{ exp.title }}</div>
+                    </div>
+                    <div class="flex items-center gap-2.5 shrink-0">
+                      <div class="text-right font-mono">
+                        <div class="text-[11px] text-theme-muted">{{ exp.currency }} {{ exp.amount }}</div>
+                        <div class="text-xs font-bold text-primary-theme">NT$ {{ calcJTwd(exp.amount, exp.currency, exp.hasFee).toLocaleString() }}</div>
+                      </div>
+                      <button type="button" @click="planForm.jExpenses.splice(idx, 1)" class="text-[#EECCD1] text-xs p-1"><i class="fas fa-trash-alt"></i></button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 出國子分頁 3：旅行 TIP & 出國行前清單 -->
+              <div v-if="planTab === 'j_tips'" class="flex-1 overflow-y-auto overflow-x-hidden p-3.5 sm:p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-black/25 p-3 rounded-2xl border border-theme text-xs">
+                  <span class="text-slate-200 font-bold">出國行前與隨身確認清單</span>
+                  <button type="button" @click="applyTemplate('出國')" class="px-3 py-1 rounded-full bg-primary-theme/20 border border-primary-theme/50 text-primary-theme font-bold">
+                    ＋ 匯入出國護照網卡包
+                  </button>
+                </div>
+
                 <div v-for="(c, i) in planForm.checklist" :key="c.id" class="flex items-center gap-2">
                   <input type="checkbox" v-model="c.done" class="w-4 h-4 shrink-0" />
                   <input v-model="c.text" :class="c.done ? 'line-through opacity-60' : ''" class="flex-1 min-w-0 bg-black/25 border border-theme rounded-lg px-3 py-1.5 text-sm text-white outline-none" />
                   <button type="button" @click="planForm.checklist.splice(i, 1)" class="text-[#EECCD1] text-xs p-1.5 shrink-0"><i class="fas fa-trash-alt"></i></button>
                 </div>
-                <button type="button" @click="planForm.checklist.push({ id: uid(), text: '', done: false })" class="text-xs text-primary-theme font-bold py-1">＋ 新增準備項目</button>
-              </template>
+                <button type="button" @click="planForm.checklist.push({ id: uid(), text: '', done: false })" class="text-xs text-primary-theme font-bold py-1">＋ 新增旅行 TIP / 待辦項目</button>
+              </div>
 
-              <!-- 分頁 2：預約資訊確認（手機堆疊防溢出） -->
-              <template v-if="planTab === 'info'">
+              <!-- 出國子分頁 4：同行家人資訊 -->
+              <div v-if="planTab === 'j_family'" class="flex-1 overflow-y-auto overflow-x-hidden p-3.5 sm:p-4 space-y-3.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs text-theme-muted">點擊護照號碼或英文姓名可一鍵複製，機場報到填表超方便</span>
+                  <button type="button" @click="addJFamilyMember" class="btn-primary-glow px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0">
+                    ＋ 新增家人
+                  </button>
+                </div>
+
+                <div v-if="!(planForm.jFamily && planForm.jFamily.length)" class="text-center py-10 text-xs text-theme-muted bg-black/15 rounded-2xl border border-dashed border-theme">
+                  尚未建立同行家人資料，點擊右上方「＋ 新增家人」建立隨身證件小卡！
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div v-for="(fam, idx) in (planForm.jFamily || [])" :key="fam.id" class="rounded-2xl bg-black/30 border border-theme p-3.5 space-y-2.5 text-xs">
+                    <div class="flex items-center gap-2">
+                      <select v-model="fam.avatar" class="bg-black/40 border border-theme rounded-xl px-2 py-1.5 text-base">
+                        <option>👩</option><option>👨</option><option>👧</option><option>👦</option><option>👵</option><option>👴</option>
+                      </select>
+                      <input v-model="fam.name" placeholder="稱謂 / 姓名（例：爸爸）" class="flex-1 min-w-0 bg-black/35 border border-theme rounded-xl px-2.5 py-1.5 font-bold text-white outline-none" />
+                      <button type="button" @click="planForm.jFamily.splice(idx, 1)" class="text-[#EECCD1] p-1.5"><i class="fas fa-trash-alt"></i></button>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                      <input v-model="fam.engName" placeholder="護照英文拼音 (LIN, DA-MING)" class="flex-1 min-w-0 bg-black/35 border border-theme rounded-xl px-2.5 py-1.5 font-mono uppercase text-primary-theme outline-none" />
+                      <button v-if="fam.engName" type="button" @click="copyTextQuick(fam.engName, '英文拼音')" class="px-2.5 py-1.5 rounded-xl bg-black/40 border border-theme text-slate-200 shrink-0" title="複製"><i class="fas fa-copy"></i></button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                      <div class="flex items-center gap-1">
+                        <input v-model="fam.passport" placeholder="護照號碼" class="flex-1 min-w-0 bg-black/35 border border-theme rounded-xl px-2.5 py-1.5 font-mono uppercase text-white outline-none" />
+                        <button v-if="fam.passport" type="button" @click="copyTextQuick(fam.passport, '護照號碼')" class="px-2 py-1.5 rounded-xl bg-primary-theme/20 text-primary-theme shrink-0" title="複製護照號碼"><i class="fas fa-copy"></i></button>
+                      </div>
+                      <input type="date" v-model="fam.expiry" title="護照效期" style="color-scheme:dark" class="bg-black/35 border border-theme rounded-xl px-2.5 py-1.5 font-mono text-white outline-none" />
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                      <input v-model="fam.phone" placeholder="隨身電話" class="bg-black/35 border border-theme rounded-xl px-2.5 py-1.5 font-mono text-white outline-none" />
+                      <input v-model="fam.seat" placeholder="座位 / 票種（例：34A）" class="bg-black/35 border border-theme rounded-xl px-2.5 py-1.5 text-white outline-none" />
+                    </div>
+                    <input v-model="fam.note" placeholder="特殊飲食 / 醫療提醒（例：不吃牛）" class="w-full bg-black/35 border border-theme rounded-xl px-2.5 py-1.5 text-slate-200 outline-none" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- 出國子分頁 5：預約資訊確認 -->
+              <div v-if="planTab === 'info'" class="flex-1 overflow-y-auto overflow-x-hidden p-3.5 sm:p-4 space-y-3">
                 <div v-for="(f, i) in planForm.info" :key="f.id" class="grid grid-cols-[auto_1fr_auto] sm:grid-cols-[auto_8rem_1fr_auto] items-center gap-2 bg-black/20 sm:bg-transparent p-2 sm:p-0 rounded-xl">
                   <input type="checkbox" v-model="f.done" title="已確認" class="w-4 h-4 shrink-0" />
                   <input v-model="f.label" placeholder="項目名稱" class="bg-black/25 border border-theme rounded-lg px-2.5 py-1.5 text-xs text-slate-200 outline-none min-w-0" />
                   <button type="button" @click="planForm.info.splice(i, 1)" class="text-[#EECCD1] text-xs p-1 sm:order-last"><i class="fas fa-trash-alt"></i></button>
-                  <input v-model="f.value" placeholder="填寫內容（編號、電話、時間…）" class="col-span-3 sm:col-span-1 bg-black/25 border border-theme rounded-lg px-3 py-1.5 text-sm text-white outline-none min-w-0" />
+                  <input v-model="f.value" placeholder="填寫內容（航班、訂房代號、保險單號…）" class="col-span-3 sm:col-span-1 bg-black/25 border border-theme rounded-lg px-3 py-1.5 text-sm text-white outline-none min-w-0" />
                 </div>
                 <button type="button" @click="planForm.info.push({ id: uid(), label: '', value: '', done: false })" class="text-xs text-primary-theme font-bold py-1">＋ 新增欄位</button>
-                <textarea v-model="planForm.infoNote" rows="3" placeholder="其他備註（付款、取消政策、注意事項…）" class="w-full bg-black/25 border border-theme rounded-xl px-3 py-2 text-sm text-white outline-none resize-none"></textarea>
-              </template>
+                <textarea v-model="planForm.infoNote" rows="3" placeholder="其他備註..." class="w-full bg-black/25 border border-theme rounded-xl px-3 py-2 text-sm text-white outline-none resize-none"></textarea>
+              </div>
+            </template>
 
-              <!-- 分頁 3：每日行程 -->
-              <template v-if="planTab === 'days'">
-                <div v-if="!planForm.days.length" class="text-xs text-theme-muted bg-black/20 p-3 rounded-xl border border-theme">
-                  請先設定上方的「啟程／歸程日期」，系統會自動產生每日行程分頁。
-                </div>
-                <div class="flex flex-wrap gap-1.5">
-                  <button
-                    v-for="(d, i) in planForm.days"
-                    :key="d.id"
-                    type="button"
-                    @click="activeDay = i"
-                    :class="activeDay === i ? 'btn-primary-glow font-bold' : 'bg-black/30 border border-theme text-slate-300'"
-                    class="px-3 py-1.5 rounded-full text-xs whitespace-nowrap"
-                  >
-                    Day {{ i + 1 }}・{{ d.date.slice(5) }}
-                  </button>
-                </div>
+            <!-- ==================== 分流 B：國內（露營／包棟／家族／一般）預約行程規劃 ==================== -->
+            <template v-else>
+              <div class="px-3.5 sm:px-4 pt-3 pb-1 flex flex-wrap gap-2 shrink-0">
+                <button
+                  v-for="t in [['prep','事前準備'],['info','預約資訊確認'],['days','每日行程'],['pocket','口袋名單']]"
+                  :key="t[0]"
+                  type="button"
+                  @click="planTab = t[0]"
+                  :class="planTab === t[0] ? 'btn-primary-glow font-bold' : 'bg-black/30 border border-theme text-slate-300'"
+                  class="px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap transition-colors"
+                >
+                  {{ t[1] }}
+                </button>
+              </div>
 
-                <template v-if="planForm.days[activeDay]">
-                  <input v-model="planForm.days[activeDay].title" placeholder="今日主題（例：抵達與市區散步）" class="w-full bg-black/25 border border-theme rounded-xl px-3 py-2 text-sm text-white outline-none" />
-                  <div v-for="(it, ii) in planForm.days[activeDay].items" :key="it.id" class="rounded-2xl border border-theme bg-black/20 p-3 space-y-2.5">
-                    <div class="flex flex-wrap sm:flex-nowrap gap-2 items-center">
-                      <input type="time" v-model="it.time" style="color-scheme:dark" class="w-28 bg-black/30 border border-theme rounded-lg px-2 py-1.5 text-xs text-white outline-none shrink-0" />
-                      <input v-model="it.place" placeholder="行程地點" class="flex-1 min-w-[140px] bg-black/30 border border-theme rounded-lg px-3 py-1.5 text-sm font-bold text-white outline-none" />
-                      <button type="button" @click="planForm.days[activeDay].items.splice(ii, 1)" class="text-[#EECCD1] text-xs p-1.5 shrink-0"><i class="fas fa-trash-alt"></i></button>
-                    </div>
-                    <div class="flex flex-col sm:flex-row gap-2.5">
-                      <div class="w-full sm:w-24 h-32 sm:h-24 shrink-0 rounded-xl overflow-hidden bg-black/40 flex items-center justify-center cursor-pointer border border-theme" @click="pickImage(u => it.photo = u)">
-                        <img v-if="it.photo" :src="photoSource(it.photo)" class="w-full h-full object-cover" />
-                        <div v-else class="flex flex-col items-center text-slate-500 text-xs"><i class="fas fa-camera text-base mb-1"></i><span>配圖</span></div>
-                      </div>
-                      <textarea v-model="it.note" rows="3" placeholder="行程筆記、交通、預約時間、費用…" class="flex-1 min-w-0 bg-black/30 border border-theme rounded-lg px-3 py-2 text-sm text-white outline-none resize-none"></textarea>
-                    </div>
-                    <div class="flex flex-wrap gap-1.5 text-[11px]">
-                      <button type="button" @click="mapSearch(it, '景點')" class="px-2.5 py-1 rounded-lg bg-black/30 border border-theme text-[#9EB5C3]"><i class="fas fa-binoculars mr-1"></i>周邊景點</button>
-                      <button type="button" @click="mapSearch(it, '美食')" class="px-2.5 py-1 rounded-lg bg-black/30 border border-theme text-[#EEE2B6]"><i class="fas fa-utensils mr-1"></i>周邊美食</button>
-                      <button type="button" @click="it.nearby.push({ id: uid(), type: '景點', name: '', note: '', photo: '', url: '' })" class="px-2.5 py-1 rounded-lg bg-black/30 border border-theme text-primary-theme">＋ 周邊口袋</button>
-                    </div>
-                    <spot-editor
-                      v-for="(s, si) in it.nearby"
-                      :key="s.id"
-                      :spot="s"
-                      :src="photoSource(s.photo)"
-                      allow-pocket
-                      @remove="it.nearby.splice(si, 1)"
-                      @pocket="toPocket(s)"
-                      @photo="pickImage(u => s.photo = u)"
-                    ></spot-editor>
+              <div class="flex-1 overflow-y-auto overflow-x-hidden p-3.5 sm:p-4 space-y-3">
+                <template v-if="planTab === 'prep'">
+                  <div v-for="(c, i) in planForm.checklist" :key="c.id" class="flex items-center gap-2">
+                    <input type="checkbox" v-model="c.done" class="w-4 h-4 shrink-0" />
+                    <input v-model="c.text" :class="c.done ? 'line-through opacity-60' : ''" class="flex-1 min-w-0 bg-black/25 border border-theme rounded-lg px-3 py-1.5 text-sm text-white outline-none" />
+                    <button type="button" @click="planForm.checklist.splice(i, 1)" class="text-[#EECCD1] text-xs p-1.5 shrink-0"><i class="fas fa-trash-alt"></i></button>
                   </div>
-                  <button type="button" @click="planForm.days[activeDay].items.push({ id: uid(), time: '', place: '', note: '', photo: '', nearby: [] })" class="w-full py-2.5 rounded-xl border border-dashed border-theme text-xs text-primary-theme font-bold">
-                    ＋ 新增行程地點
+                  <button type="button" @click="planForm.checklist.push({ id: uid(), text: '', done: false })" class="text-xs text-primary-theme font-bold py-1">＋ 新增準備項目</button>
+                </template>
+
+                <template v-if="planTab === 'info'">
+                  <div v-for="(f, i) in planForm.info" :key="f.id" class="grid grid-cols-[auto_1fr_auto] sm:grid-cols-[auto_8rem_1fr_auto] items-center gap-2 bg-black/20 sm:bg-transparent p-2 sm:p-0 rounded-xl">
+                    <input type="checkbox" v-model="f.done" title="已確認" class="w-4 h-4 shrink-0" />
+                    <input v-model="f.label" placeholder="項目名稱" class="bg-black/25 border border-theme rounded-lg px-2.5 py-1.5 text-xs text-slate-200 outline-none min-w-0" />
+                    <button type="button" @click="planForm.info.splice(i, 1)" class="text-[#EECCD1] text-xs p-1 sm:order-last"><i class="fas fa-trash-alt"></i></button>
+                    <input v-model="f.value" placeholder="填寫內容（編號、電話、時間…）" class="col-span-3 sm:col-span-1 bg-black/25 border border-theme rounded-lg px-3 py-1.5 text-sm text-white outline-none min-w-0" />
+                  </div>
+                  <button type="button" @click="planForm.info.push({ id: uid(), label: '', value: '', done: false })" class="text-xs text-primary-theme font-bold py-1">＋ 新增欄位</button>
+                  <textarea v-model="planForm.infoNote" rows="3" placeholder="其他備註（付款、取消政策、注意事項…）" class="w-full bg-black/25 border border-theme rounded-xl px-3 py-2 text-sm text-white outline-none resize-none"></textarea>
+                </template>
+
+                <template v-if="planTab === 'days'">
+                  <div v-if="!planForm.days.length" class="text-xs text-theme-muted bg-black/20 p-3 rounded-xl border border-theme">
+                    請先設定上方的「啟程／歸程日期」，系統會自動產生每日行程分頁。
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    <button
+                      v-for="(d, i) in planForm.days"
+                      :key="d.id"
+                      type="button"
+                      @click="activeDay = i"
+                      :class="activeDay === i ? 'btn-primary-glow font-bold' : 'bg-black/30 border border-theme text-slate-300'"
+                      class="px-3 py-1.5 rounded-full text-xs whitespace-nowrap"
+                    >
+                      Day {{ i + 1 }}・{{ d.date.slice(5) }}
+                    </button>
+                  </div>
+
+                  <template v-if="planForm.days[activeDay]">
+                    <input v-model="planForm.days[activeDay].title" placeholder="今日主題（例：抵達與市區散步）" class="w-full bg-black/25 border border-theme rounded-xl px-3 py-2 text-sm text-white outline-none" />
+                    <div v-for="(it, ii) in planForm.days[activeDay].items" :key="it.id" class="rounded-2xl border border-theme bg-black/20 p-3 space-y-2.5">
+                      <div class="flex flex-wrap sm:flex-nowrap gap-2 items-center">
+                        <input type="time" v-model="it.time" style="color-scheme:dark" class="w-28 bg-black/30 border border-theme rounded-lg px-2 py-1.5 text-xs text-white outline-none shrink-0" />
+                        <input v-model="it.place" placeholder="行程地點" class="flex-1 min-w-[140px] bg-black/30 border border-theme rounded-lg px-3 py-1.5 text-sm font-bold text-white outline-none" />
+                        <button type="button" @click="planForm.days[activeDay].items.splice(ii, 1)" class="text-[#EECCD1] text-xs p-1.5 shrink-0"><i class="fas fa-trash-alt"></i></button>
+                      </div>
+                      <div class="flex flex-col sm:flex-row gap-2.5">
+                        <div class="w-full sm:w-24 h-32 sm:h-24 shrink-0 rounded-xl overflow-hidden bg-black/40 flex items-center justify-center cursor-pointer border border-theme" @click="pickImage(u => it.photo = u)">
+                          <img v-if="it.photo" :src="photoSource(it.photo)" class="w-full h-full object-cover" />
+                          <div v-else class="flex flex-col items-center text-slate-500 text-xs"><i class="fas fa-camera text-base mb-1"></i><span>配圖</span></div>
+                        </div>
+                        <textarea v-model="it.note" rows="3" placeholder="行程筆記、交通、預約時間、費用…" class="flex-1 min-w-0 bg-black/30 border border-theme rounded-lg px-3 py-2 text-sm text-white outline-none resize-none"></textarea>
+                      </div>
+                      <div class="flex flex-wrap gap-1.5 text-[11px]">
+                        <button type="button" @click="mapSearch(it, '景點')" class="px-2.5 py-1 rounded-lg bg-black/30 border border-theme text-[#9EB5C3]"><i class="fas fa-binoculars mr-1"></i>周邊景點</button>
+                        <button type="button" @click="mapSearch(it, '美食')" class="px-2.5 py-1 rounded-lg bg-black/30 border border-theme text-[#EEE2B6]"><i class="fas fa-utensils mr-1"></i>周邊美食</button>
+                        <button type="button" @click="it.nearby.push({ id: uid(), type: '景點', name: '', note: '', photo: '', url: '' })" class="px-2.5 py-1 rounded-lg bg-black/30 border border-theme text-primary-theme">＋ 周邊口袋</button>
+                      </div>
+                      <spot-editor
+                        v-for="(s, si) in it.nearby"
+                        :key="s.id"
+                        :spot="s"
+                        :src="photoSource(s.photo)"
+                        allow-pocket
+                        @remove="it.nearby.splice(si, 1)"
+                        @pocket="toPocket(s)"
+                        @photo="pickImage(u => s.photo = u)"
+                      ></spot-editor>
+                    </div>
+                    <button type="button" @click="planForm.days[activeDay].items.push({ id: uid(), time: '', place: '', note: '', photo: '', nearby: [] })" class="w-full py-2.5 rounded-xl border border-dashed border-theme text-xs text-primary-theme font-bold">
+                      ＋ 新增行程地點
+                    </button>
+                  </template>
+                </template>
+
+                <template v-if="planTab === 'pocket'">
+                  <spot-editor
+                    v-for="(s, i) in planForm.pocket"
+                    :key="s.id"
+                    :spot="s"
+                    :src="photoSource(s.photo)"
+                    @remove="planForm.pocket.splice(i, 1)"
+                    @photo="pickImage(u => s.photo = u)"
+                  ></spot-editor>
+                  <button type="button" @click="planForm.pocket.push({ id: uid(), type: '景點', name: '', note: '', photo: '', url: '' })" class="text-xs text-primary-theme font-bold py-1">
+                    ＋ 新增口袋名單
                   </button>
                 </template>
-              </template>
-
-              <!-- 分頁 4：口袋名單 -->
-              <template v-if="planTab === 'pocket'">
-                <spot-editor
-                  v-for="(s, i) in planForm.pocket"
-                  :key="s.id"
-                  :spot="s"
-                  :src="photoSource(s.photo)"
-                  @remove="planForm.pocket.splice(i, 1)"
-                  @photo="pickImage(u => s.photo = u)"
-                ></spot-editor>
-                <button type="button" @click="planForm.pocket.push({ id: uid(), type: '景點', name: '', note: '', photo: '', url: '' })" class="text-xs text-primary-theme font-bold py-1">
-                  ＋ 新增口袋名單
-                </button>
-              </template>
-            </div>
+              </div>
+            </template>
 
             <!-- 預約底部按鈕列 -->
             <div class="p-3.5 sm:p-4 border-t border-theme flex flex-wrap items-center justify-between gap-2 shrink-0">
@@ -1936,6 +2268,182 @@
               </div>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- E-1. J人出國行程項目編輯彈窗 -->
+      <div v-if="showJItemModal && jItemForm" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[60] flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-theme-card rounded-3xl w-full max-w-lg max-h-[90vh] overflow-hidden border border-theme shadow-2xl flex flex-col">
+          <div class="px-5 py-4 border-b border-theme flex items-center justify-between shrink-0">
+            <h3 class="text-base font-bold text-white font-serif-tc">{{ jItemForm.isEdit ? '編輯出國行程項目' : '新增出國行程項目' }}</h3>
+            <button type="button" @click="showJItemModal = false" class="w-8 h-8 rounded-full bg-black/30 border border-theme text-slate-200 flex items-center justify-center"><i class="fas fa-times"></i></button>
+          </div>
+
+          <div class="p-4 sm:p-5 overflow-y-auto space-y-3.5 text-xs flex-1">
+            <div class="grid grid-cols-5 gap-1.5">
+              <button v-for="tp in [['spot','景點','fa-camera'],['food','美食','fa-utensils'],['transport','交通','fa-train'],['flight','航班','fa-plane'],['hotel','住宿','fa-bed']]" :key="tp[0]" type="button" @click="jItemForm.type = tp[0]" :class="jItemForm.type === tp[0] ? 'btn-primary-glow font-bold' : 'bg-black/30 border border-theme text-slate-300'" class="py-2 rounded-xl flex flex-col items-center gap-1">
+                <i class="fas" :class="tp[2]"></i><span>{{ tp[1] }}</span>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-theme-muted mb-1">{{ jItemForm.type === 'flight' ? '起飛時間' : '開始時間' }}</label>
+                <input type="time" v-model="jItemForm.time" style="color-scheme:dark" class="w-full bg-black/35 border border-theme rounded-xl px-2.5 py-2 text-white font-mono outline-none" />
+              </div>
+              <div class="col-span-2">
+                <label class="block text-theme-muted mb-1">項目名稱 *</label>
+                <input v-model="jItemForm.title" placeholder="例如：阿提哈德航空 / 清水寺" class="w-full bg-black/35 border border-theme rounded-xl px-3 py-2 text-white outline-none" />
+              </div>
+            </div>
+
+            <div v-if="jItemForm.type === 'flight'" class="p-3 rounded-2xl bg-black/30 border border-[#9EB5C3]/40 space-y-2.5">
+              <div class="font-bold text-[#9EB5C3]"><i class="fas fa-plane-departure mr-1"></i>登機證航班詳情（支援轉機）</div>
+              <div class="grid grid-cols-2 gap-2">
+                <input v-model="jItemForm.flAirline" placeholder="航空公司（例：長榮航空）" class="bg-black/40 border border-theme rounded-xl px-2.5 py-1.5 text-white outline-none" />
+                <input v-model="jItemForm.flCode" placeholder="航班號（例：BR198）" class="bg-black/40 border border-theme rounded-xl px-2.5 py-1.5 text-white font-mono uppercase outline-none" />
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <input v-model="jItemForm.flDepAirport" placeholder="出發機場（例：桃園機場）" class="bg-black/40 border border-theme rounded-xl px-2.5 py-1.5 text-white outline-none" />
+                <input v-model="jItemForm.flDepIata" maxlength="4" placeholder="代碼（TPE）" class="bg-black/40 border border-theme rounded-xl px-2.5 py-1.5 text-white font-mono uppercase outline-none" />
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <input type="time" v-model="jItemForm.flArrTime" style="color-scheme:dark" class="bg-black/40 border border-theme rounded-xl px-2 py-1.5 text-white font-mono outline-none" />
+                <input v-model="jItemForm.flArrAirport" placeholder="抵達機場" class="bg-black/40 border border-theme rounded-xl px-2.5 py-1.5 text-white outline-none" />
+                <input v-model="jItemForm.flArrIata" maxlength="4" placeholder="代碼（NRT）" class="bg-black/40 border border-theme rounded-xl px-2.5 py-1.5 text-white font-mono uppercase outline-none" />
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <input v-model="jItemForm.flDuration" placeholder="飛行時間（例：3h 20m）" class="bg-black/40 border border-theme rounded-xl px-2.5 py-1.5 text-white font-mono outline-none" />
+                <input v-model="jItemForm.flPnr" placeholder="訂位代號 / 航廈" class="bg-black/40 border border-theme rounded-xl px-2.5 py-1.5 text-white font-mono outline-none" />
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <input v-model="jItemForm.flStopCity" placeholder="轉機點（直飛留空）" class="bg-black/40 border border-theme rounded-xl px-2.5 py-1.5 text-white outline-none" />
+                <input v-model="jItemForm.flStopWait" placeholder="停留時間" class="bg-black/40 border border-theme rounded-xl px-2.5 py-1.5 text-white font-mono outline-none" />
+                <input v-model="jItemForm.flNextCode" placeholder="接駁航班號" class="bg-black/40 border border-theme rounded-xl px-2.5 py-1.5 text-white font-mono uppercase outline-none" />
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <input v-model="jItemForm.flBagChecked" placeholder="托運行李（例：23kg）" class="bg-black/40 border border-theme rounded-xl px-2.5 py-1.5 text-white outline-none" />
+                <input v-model="jItemForm.flBagCabin" placeholder="手提行李（例：7kg）" class="bg-black/40 border border-theme rounded-xl px-2.5 py-1.5 text-white outline-none" />
+              </div>
+            </div>
+
+            <div v-else-if="jItemForm.type === 'transport'" class="p-3 rounded-2xl bg-black/30 border border-[#91ACAD]/40 space-y-2.5">
+              <div class="font-bold text-[#91ACAD]"><i class="fas fa-route mr-1"></i>票根式交通資訊</div>
+              <div class="grid grid-cols-2 gap-2">
+                <select v-model="jItemForm.trMode" class="bg-black/40 border border-theme rounded-xl px-2.5 py-1.5 text-white outline-none">
+                  <option>🚆 鐵路 / 新幹線</option><option>🚠 登山纜車</option><option>🚌 巴士 / 接駁車</option><option>🚗 自駕開車</option><option>⛴️ 渡輪 / 遊船</option>
+                </select>
+                <input type="time" v-model="jItemForm.trArrTime" style="color-scheme:dark" class="bg-black/40 border border-theme rounded-xl px-2.5 py-1.5 text-white font-mono outline-none" />
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <input v-model="jItemForm.trFrom" placeholder="出發站 / 起點" class="bg-black/40 border border-theme rounded-xl px-2.5 py-1.5 text-white outline-none" />
+                <input v-model="jItemForm.trTo" placeholder="抵達站 / 終點" class="bg-black/40 border border-theme rounded-xl px-2.5 py-1.5 text-white outline-none" />
+              </div>
+              <textarea v-model="jItemForm.trSegments" rows="2" placeholder="轉乘班次明細（每行一段）" class="w-full bg-black/40 border border-theme rounded-xl px-2.5 py-1.5 text-white outline-none resize-none"></textarea>
+            </div>
+
+            <div v-if="jItemForm.type !== 'flight'">
+              <label class="block text-theme-muted mb-1">地點 / 地址（供地圖導航）</label>
+              <input v-model="jItemForm.location" placeholder="輸入地點名稱或地址" class="w-full bg-black/35 border border-theme rounded-xl px-3 py-2 text-white outline-none" />
+            </div>
+
+            <div class="p-3 rounded-2xl bg-black/30 border border-[#EEE2B6]/35 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[#EEE2B6] font-bold"><i class="fas fa-coins mr-1"></i>預估票價 / 潛在花費</span>
+                <label class="flex items-center gap-1.5 text-slate-200 cursor-pointer">
+                  <input type="checkbox" v-model="jItemForm.isPotential" class="w-4 h-4" />
+                  <span>列入預算清單</span>
+                </label>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <input type="number" step="0.01" v-model.number="jItemForm.cost" placeholder="金額" class="col-span-2 bg-black/40 border border-theme rounded-xl px-3 py-1.5 text-white font-mono outline-none" />
+                <select v-model="jItemForm.currency" class="bg-black/40 border border-theme rounded-xl px-2 py-1.5 text-white font-mono outline-none">
+                  <option value="JPY">JPY</option><option value="CHF">CHF</option><option value="EUR">EUR</option><option value="USD">USD</option><option value="VND">VND</option><option value="KRW">KRW</option><option value="TWD">TWD</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-theme-muted mb-1">旅行 TIP / 單點提醒</label>
+              <textarea v-model="jItemForm.tip" rows="2" placeholder="例如：記得帶護照辦理退稅、10:30 抽整理券..." class="w-full bg-black/35 border border-theme rounded-xl px-3 py-2 text-white outline-none resize-none"></textarea>
+            </div>
+          </div>
+
+          <div class="p-4 border-t border-theme flex gap-2 shrink-0">
+            <button v-if="jItemForm.isEdit" type="button" @click="deleteJItem" class="px-4 py-2 rounded-xl bg-[#EECCD1]/15 border border-[#EECCD1]/40 text-[#EECCD1] font-bold text-xs">刪除</button>
+            <button type="button" @click="saveJItem" class="flex-1 btn-primary-glow py-2.5 rounded-xl font-bold text-sm">儲存行程項目</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- E-2. J人即時匯率設定彈窗 -->
+      <div v-if="showJRateModal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[60] flex items-center justify-center p-4">
+        <div class="bg-theme-card rounded-3xl w-full max-w-sm p-5 border border-theme space-y-4 shadow-2xl">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-bold text-white font-serif-tc">當下最新外幣匯率</h3>
+              <p class="text-[11px] text-primary-theme mt-0.5">{{ jRateStatusText }}</p>
+            </div>
+            <button type="button" @click="showJRateModal = false" class="w-8 h-8 rounded-full bg-black/30 border border-theme text-slate-200 flex items-center justify-center"><i class="fas fa-times"></i></button>
+          </div>
+          <button type="button" @click="fetchLiveJRates(false)" class="w-full py-2 rounded-xl bg-[#9EB5C3]/20 hover:bg-[#9EB5C3]/30 border border-[#9EB5C3]/50 text-[#9EB5C3] font-bold text-xs">
+            <i class="fas fa-sync-alt mr-1"></i>立即同步當下最新牌告匯率
+          </button>
+          <div class="space-y-2 text-xs">
+            <div v-for="cur in ['JPY','CHF','EUR','USD','VND','KRW']" :key="cur" class="flex items-center justify-between">
+              <span class="font-mono font-bold text-slate-200">1 {{ cur }} =</span>
+              <div class="flex items-center gap-1.5">
+                <input type="number" step="0.0001" v-model.number="jRates[cur]" class="w-24 bg-black/40 border border-theme rounded-xl px-2.5 py-1.5 text-right text-white font-mono outline-none" />
+                <span class="text-theme-muted font-mono">TWD</span>
+              </div>
+            </div>
+          </div>
+          <button type="button" @click="saveJRates" class="w-full btn-primary-glow py-2.5 rounded-xl font-bold text-sm">確認匯率</button>
+        </div>
+      </div>
+
+      <!-- E-3. J人潛在預算總覽彈窗 -->
+      <div v-if="showJBudgetModal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[60] flex items-center justify-center p-4">
+        <div class="bg-theme-card rounded-3xl w-full max-w-md p-5 border border-theme max-h-[80vh] flex flex-col space-y-3 shadow-2xl">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-[#EEE2B6] font-serif-tc"><i class="fas fa-calculator mr-1.5"></i>潛在花費預算總覽</h3>
+            <button type="button" @click="showJBudgetModal = false" class="w-8 h-8 rounded-full bg-black/30 border border-theme text-slate-200 flex items-center justify-center"><i class="fas fa-times"></i></button>
+          </div>
+          <div class="p-3 rounded-2xl bg-[#EEE2B6]/15 border border-[#EEE2B6]/40 flex items-center justify-between">
+            <span class="text-xs text-[#F9F6EC]">全行程預估票券 / 交通總額</span>
+            <span class="text-lg font-bold text-[#EEE2B6] font-mono">NT$ {{ jPotentialTotalTwd.toLocaleString() }}</span>
+          </div>
+          <div class="space-y-2 overflow-y-auto text-xs flex-1">
+            <div v-if="jPotentialItemsList.length === 0" class="text-center py-6 text-theme-muted">尚未勾選任何潛在花費項目</div>
+            <div v-for="pi in jPotentialItemsList" :key="pi.id" class="p-3 rounded-xl bg-black/30 border border-theme flex items-center justify-between">
+              <div>
+                <div class="text-[10px] text-theme-muted">{{ pi.dayLabel }}</div>
+                <div class="font-bold text-white">{{ pi.title }}</div>
+              </div>
+              <div class="text-right font-mono">
+                <div class="text-theme-muted">{{ pi.currency }} {{ pi.cost }}</div>
+                <div class="text-[#EEE2B6] font-bold">≈ NT$ {{ pi.twd.toLocaleString() }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- E-4. J人一鍵複製 LINE 純文字行程彈窗 -->
+      <div v-if="showJShareModal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[60] flex items-center justify-center p-4">
+        <div class="bg-theme-card rounded-3xl w-full max-w-lg p-5 border border-theme space-y-3 shadow-2xl">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-white font-serif-tc"><i class="fab fa-line text-emerald-400 mr-1.5"></i>分享純文字行程至 LINE</h3>
+            <button type="button" @click="showJShareModal = false" class="w-8 h-8 rounded-full bg-black/30 border border-theme text-slate-200 flex items-center justify-center"><i class="fas fa-times"></i></button>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <button type="button" @click="jShareMode = 'day'" :class="jShareMode === 'day' ? 'btn-primary-glow font-bold' : 'bg-black/30 border border-theme text-slate-300'" class="py-2 rounded-xl">分享今日行程</button>
+            <button type="button" @click="jShareMode = 'all'" :class="jShareMode === 'all' ? 'btn-primary-glow font-bold' : 'bg-black/30 border border-theme text-slate-300'" class="py-2 rounded-xl">分享全部天數</button>
+          </div>
+          <textarea :value="jLineShareText" rows="12" readonly class="w-full bg-black/40 border border-theme rounded-2xl p-3.5 text-xs text-slate-100 leading-relaxed outline-none resize-none"></textarea>
+          <button type="button" @click="copyTextQuick(jLineShareText, 'LINE 純文字行程')" class="w-full btn-primary-glow py-3 rounded-xl font-bold text-sm">
+            <i class="fas fa-copy mr-1.5"></i>一鍵複製純文字行程
+          </button>
         </div>
       </div>
 
@@ -1965,11 +2473,9 @@
     <script>
       const { createApp, ref, computed, onMounted, onUnmounted, nextTick, watch } = Vue;
 
-      // 預設綁定您的 Google Apps Script 雲端部署網址
       const DEFAULT_CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbyt8BZaFwnA1dGCpJC_gtnSmUqoRdgFVLywhpkKyJf5lX1lbwkje5nhvu0sDOP7Oqkn/exec';
       const DEFAULT_DRIVE_PARENT_ID = '1MfLw_f0HiuuUABakW5OeuVxIAyTiRsVH';
 
-      // 各旅遊分類專屬辨識色票（呼應三組沉穩專業色票）
       const CATEGORY_COLORS = {
         出國: '#F3DBDF',
         露營: '#91ACAD',
@@ -1979,7 +2485,6 @@
         一般: '#778A96'
       };
 
-      // 各旅遊分類專屬圖示
       const CATEGORY_ICONS = {
         全部: 'fas fa-images',
         一般: 'fas fa-car',
@@ -2089,7 +2594,6 @@
 
       const uid = () => Math.random().toString(36).slice(2, 9);
 
-      // 自動讀取上方 <link rel="icon"> 的新圖片，產生 PWA Manifest
       function setupDynamicPwaAssets() {
         try {
           const iconEl = document.querySelector('link[rel="icon"]');
@@ -2113,6 +2617,7 @@
           if (manifestEl) manifestEl.href = manifestUrl;
         } catch (e) {}
       }
+
       const SpotEditor = {
         props: ['spot', 'src', 'allowPocket'],
         emits: ['remove', 'pocket', 'photo'],
@@ -2140,7 +2645,6 @@
       createApp({
         components: { SpotEditor },
         setup() {
-          // ===== Toast 與確認對話框 =====
           const toasts = ref([]);
           const notify = (msg, type = 'success') => {
             const id = uid();
@@ -2174,7 +2678,6 @@
             }
           };
 
-          // ===== 主題、字體、字級、瀏覽模式與懸浮鈕 =====
           const themes = themeData;
           const savedThemeKey = localStorage.getItem('tripTheme');
           const currentTheme = ref(themes[savedThemeKey] ? savedThemeKey : 'calm_sakura');
@@ -2222,7 +2725,6 @@
             });
           };
 
-          // ===== 分類辨識色與圖示工具 =====
           const getCategoryColor = (cat) => CATEGORY_COLORS[cat] || '#9EB5C3';
           const getCategoryIcon = (cat) => CATEGORY_ICONS[cat] || 'fas fa-tag';
           const getCategoryBadgeStyle = (cat) => {
@@ -2259,7 +2761,6 @@
                 };
           };
 
-          // ===== 日期格式化與新到舊排序工具 =====
           const formatDate = (dateInput) => {
             if (!dateInput) return '';
             if (typeof dateInput === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateInput.trim())) {
@@ -2284,7 +2785,6 @@
             return String((b && b.id) || '').localeCompare(String((a && a.id) || ''));
           };
 
-          // ===== 雲端 API 與 PWA 安裝 =====
           const storedCloudUrl = localStorage.getItem('tripCloudApiUrl');
           const cloudApiUrl = ref(storedCloudUrl !== null ? storedCloudUrl : DEFAULT_CLOUD_API_URL);
           const cloudApiInput = ref(cloudApiUrl.value);
@@ -2293,7 +2793,6 @@
           const deferredInstallPrompt = ref(null);
 
           const callBackend = async (action, payload) => {
-            // 1. 若於 Apps Script 內嵌環境直接呼叫 google.script.run
             if (hasGasRuntime()) {
               return new Promise((resolve, reject) => {
                 const runner = google.script.run
@@ -2315,7 +2814,6 @@
               });
             }
 
-            // 2. 若於 GitHub + Vercel 託管，透過 Apps Script Web App doPost 呼叫（text/plain 避免 CORS preflight）
             const url = String(cloudApiUrl.value || '').trim();
             if (!url) throw new Error('LOCAL_MODE');
             const response = await fetch(url, {
@@ -2351,7 +2849,6 @@
             deferredInstallPrompt.value = null;
           };
 
-          // ===== 核心資料狀態 =====
           const trips = ref([]);
           const plans = ref([]);
           const photoErrors = ref({});
@@ -2369,7 +2866,6 @@
           const showEditModal = ref(false);
           const form = ref({});
 
-          // ===== 輪播控制 =====
           const carouselLimit = ref(Number(localStorage.getItem('tripCarouselLimit')) || 6);
           const currentSlide = ref(0);
           const isPlaying = ref(true);
@@ -2412,7 +2908,6 @@
             }, 5200);
           };
 
-          // ===== 分類、年份、篩選與時光軸 =====
           const uniqueLocationsCount = computed(() => {
             return new Set(trips.value.map((t) => String(t.location || '').trim()).filter(Boolean)).size;
           });
@@ -2522,7 +3017,6 @@
             return Array.from(groups, ([year, items]) => ({ year, items }));
           });
 
-          // ===== 圖片處理與 Drive 多重來源容錯 =====
           const getPhotoStyle = (trip) => ({
             objectPosition: (trip.photoPosX ?? 50) + '% ' + (trip.photoPosY ?? 50) + '%',
             transform: 'scale(' + (trip.photoZoom ?? 1) + ')'
@@ -2572,7 +3066,6 @@
             photoErrors.value = { ...photoErrors.value, [key]: Math.min(currentStep + 1, candidates.length) };
           };
 
-          // 1600px 高清封面照片上傳
           const handleFileUpload = (event) => {
             const file = event.target.files[0];
             if (!file) return;
@@ -2618,7 +3111,6 @@
             event.target.value = '';
           };
 
-          // ===== 雲端相簿命名與建立 =====
           const showAlbumSettings = ref(false);
           const albumNamePattern = ref(localStorage.getItem('tripAlbumPattern') || '{date}-{name}');
           const driveParentFolderInput = ref(localStorage.getItem('tripDriveParentId') || DEFAULT_DRIVE_PARENT_ID);
@@ -2756,7 +3248,6 @@
             }
           };
 
-          // ===== 相簿連結解析 =====
           const parsedUrls = (urlStr) => {
             if (!urlStr) return [];
             const input = String(urlStr);
@@ -2819,7 +3310,6 @@
             window.open(url, '_blank');
           };
 
-          // ===== 旅程 CRUD =====
           const viewDetail = (trip) => {
             currentTrip.value = { ...trip };
             showDetailModal.value = true;
@@ -2950,13 +3440,355 @@
             }
           };
 
-          // ===== 預約行程模組（日期新到舊排序 + 雙向互轉） =====
+          // ===== 預約行程模組 =====
           const showPlanModal = ref(false);
           const planForm = ref(null);
           const planTab = ref('prep');
           const activeDay = ref(0);
           const convertingFromTripId = ref(null);
           const removeSourceTripOnSave = ref(true);
+
+          // ===== 全 J 人出國規劃器專屬狀態與邏輯 =====
+          const jFilterType = ref('all');
+          const showJItemModal = ref(false);
+          const jItemForm = ref(null);
+          const showJRateModal = ref(false);
+          const showJBudgetModal = ref(false);
+          const showJShareModal = ref(false);
+          const jShareMode = ref('all');
+          const jRates = ref({ JPY: 0.215, CHF: 38.5, EUR: 35.2, USD: 32.4, VND: 0.0013, KRW: 0.024, TWD: 1 });
+          const jRateStatusText = ref('預設參考匯率');
+          const jNewExp = ref({ title: '', amount: '', currency: 'JPY', payMethod: 'card', hasFee: true });
+
+          const fetchLiveJRates = async (isSilent = false) => {
+            try {
+              const res = await fetch('https://open.er-api.com/v6/latest/TWD');
+              const json = await res.json();
+              if (json && json.result === 'success' && json.rates) {
+                const r = json.rates;
+                if (r.JPY) jRates.value.JPY = Number((1 / r.JPY).toFixed(4));
+                if (r.CHF) jRates.value.CHF = Number((1 / r.CHF).toFixed(2));
+                if (r.EUR) jRates.value.EUR = Number((1 / r.EUR).toFixed(2));
+                if (r.USD) jRates.value.USD = Number((1 / r.USD).toFixed(2));
+                if (r.VND) jRates.value.VND = Number((1 / r.VND).toFixed(5));
+                if (r.KRW) jRates.value.KRW = Number((1 / r.KRW).toFixed(4));
+                jRates.value.TWD = 1;
+                jRateStatusText.value = '即時匯率 · ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                if (!isSilent) notify('已同步最新即期匯率！');
+              }
+            } catch (e) {
+              if (!isSilent) notify('無法取得即時牌告，可手動輸入匯率', 'error');
+            }
+          };
+
+          const openJRateModal = () => {
+            showJRateModal.value = true;
+            fetchLiveJRates(true);
+          };
+
+          const saveJRates = () => {
+            if (planForm.value) {
+              planForm.value.jRates = { ...jRates.value };
+            }
+            showJRateModal.value = false;
+            notify('已更新匯率設定');
+          };
+
+          const calcJTwd = (amount, currency, withFee = false) => {
+            const rate = (planForm.value && planForm.value.jRates && planForm.value.jRates[currency]) || jRates.value[currency] || 1;
+            const base = Number(amount || 0) * rate;
+            return Math.round(withFee ? base * 1.015 : base);
+          };
+
+          const getWeekdayLabel = (dateStr) => {
+            if (!dateStr) return '';
+            const d = new Date(dateStr + 'T00:00:00');
+            if (isNaN(d.getTime())) return '';
+            return ['週日', '週一', '週二', '週三', '週四', '週五', '週六'][d.getDay()];
+          };
+
+          const getJItemTypeLabel = (type) => {
+            const map = { spot: 'SPOT 景點', food: 'FOOD 美食', hotel: 'STAY 住宿', transport: '交通', flight: 'FLIGHT' };
+            return map[type] || 'SPOT 景點';
+          };
+
+          const getJItemBadgeStyle = (type) => {
+            if (type === 'food') return { backgroundColor: '#EEE2B6', color: '#212B2C' };
+            if (type === 'hotel') return { backgroundColor: '#C5C3DF', color: '#212B2C' };
+            return { backgroundColor: '#F3DBDF', color: '#212B2C' };
+          };
+
+          const filteredJDayItems = computed(() => {
+            if (!planForm.value || !planForm.value.days || !planForm.value.days[activeDay.value]) return [];
+            const raw = planForm.value.days[activeDay.value].items || [];
+            const normalized = raw.map((it) => ({
+              ...it,
+              type: it.type || 'spot',
+              time: it.time || '09:00',
+              title: it.title || it.place || '未命名行程',
+              location: it.location || it.place || '',
+              tip: it.tip !== undefined ? it.tip : (it.note || '')
+            }));
+            return normalized
+              .filter((item) => {
+                if (jFilterType.value === 'all') return true;
+                if (jFilterType.value === 'transit') return item.type === 'transport' || item.type === 'flight';
+                if (jFilterType.value === 'potential') return item.isPotential && Number(item.cost) > 0;
+                return item.type === jFilterType.value;
+              })
+              .sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
+          });
+
+          const openJItemModal = (item) => {
+            if (item) {
+              jItemForm.value = {
+                isEdit: true,
+                id: item.id,
+                type: item.type || 'spot',
+                time: item.time || '09:00',
+                title: item.title || item.place || '',
+                location: item.location || item.place || '',
+                cost: item.cost || '',
+                currency: item.currency || 'JPY',
+                isPotential: !!item.isPotential,
+                tip: item.tip !== undefined ? item.tip : (item.note || ''),
+                flAirline: item.flAirline || '',
+                flCode: item.flCode || '',
+                flDepAirport: item.flDepAirport || '',
+                flDepIata: item.flDepIata || '',
+                flArrTime: item.flArrTime || '12:00',
+                flArrAirport: item.flArrAirport || '',
+                flArrIata: item.flArrIata || '',
+                flDuration: item.flDuration || '',
+                flPnr: item.flPnr || '',
+                flStopCity: item.flStopCity || '',
+                flStopWait: item.flStopWait || '',
+                flNextCode: item.flNextCode || '',
+                flBagChecked: item.flBagChecked || '',
+                flBagCabin: item.flBagCabin || '',
+                trMode: item.trMode || '🚆 鐵路 / 新幹線',
+                trArrTime: item.trArrTime || '10:30',
+                trFrom: item.trFrom || '',
+                trTo: item.trTo || '',
+                trSegments: item.trSegments || ''
+              };
+            } else {
+              jItemForm.value = {
+                isEdit: false,
+                id: uid(),
+                type: 'spot',
+                time: '10:00',
+                title: '',
+                location: '',
+                cost: '',
+                currency: 'JPY',
+                isPotential: false,
+                tip: '',
+                flAirline: '',
+                flCode: '',
+                flDepAirport: '',
+                flDepIata: '',
+                flArrTime: '12:00',
+                flArrAirport: '',
+                flArrIata: '',
+                flDuration: '',
+                flPnr: '',
+                flStopCity: '',
+                flStopWait: '',
+                flNextCode: '',
+                flBagChecked: '',
+                flBagCabin: '',
+                trMode: '🚆 鐵路 / 新幹線',
+                trArrTime: '10:30',
+                trFrom: '',
+                trTo: '',
+                trSegments: ''
+              };
+            }
+            showJItemModal.value = true;
+          };
+
+          const saveJItem = () => {
+            if (!jItemForm.value || !jItemForm.value.title.trim()) {
+              notify('請輸入項目名稱', 'error');
+              return;
+            }
+            const dayObj = planForm.value.days[activeDay.value];
+            if (!dayObj) return;
+            if (!dayObj.items) dayObj.items = [];
+
+            const payload = {
+              ...jItemForm.value,
+              place: jItemForm.value.title,
+              note: jItemForm.value.tip || '',
+              nearby: []
+            };
+            delete payload.isEdit;
+
+            if (jItemForm.value.isEdit) {
+              const idx = dayObj.items.findIndex((i) => i.id === payload.id);
+              if (idx > -1) dayObj.items[idx] = payload;
+            } else {
+              dayObj.items.push(payload);
+            }
+            showJItemModal.value = false;
+            notify('已更新出國行程項目');
+          };
+
+          const deleteJItem = () => {
+            if (!jItemForm.value || !planForm.value.days[activeDay.value]) return;
+            planForm.value.days[activeDay.value].items = planForm.value.days[activeDay.value].items.filter((i) => i.id !== jItemForm.value.id);
+            showJItemModal.value = false;
+            notify('已刪除該行程項目');
+          };
+
+          const quickJExpenseFromItem = (item) => {
+            jNewExp.value = {
+              title: item.title || item.place || '',
+              amount: Number(item.cost || 0),
+              currency: item.currency || 'JPY',
+              payMethod: 'card',
+              hasFee: true
+            };
+            planTab.value = 'j_expense';
+            notify('已帶入項目金額，確認後按「記一筆」即可');
+          };
+
+          const addJExpense = () => {
+            if (!jNewExp.value.title.trim() || !Number(jNewExp.value.amount)) {
+              notify('請輸入消費項目與金額', 'error');
+              return;
+            }
+            if (!planForm.value.jExpenses) planForm.value.jExpenses = [];
+            planForm.value.jExpenses.unshift({
+              id: uid(),
+              title: jNewExp.value.title.trim(),
+              amount: Number(jNewExp.value.amount),
+              currency: jNewExp.value.currency,
+              payMethod: jNewExp.value.payMethod,
+              hasFee: !!jNewExp.value.hasFee
+            });
+            jNewExp.value.title = '';
+            jNewExp.value.amount = '';
+            notify('已新增個人旅費支出');
+          };
+
+          const jTotalExpenseTwd = computed(() => {
+            const list = (planForm.value && planForm.value.jExpenses) || [];
+            return list.reduce((sum, e) => sum + calcJTwd(e.amount, e.currency, e.hasFee), 0);
+          });
+
+          const jCardExpenseTwd = computed(() => {
+            const list = (planForm.value && planForm.value.jExpenses) || [];
+            return list.filter((e) => e.payMethod === 'card').reduce((sum, e) => sum + calcJTwd(e.amount, e.currency, e.hasFee), 0);
+          });
+
+          const jCashExpenseTwd = computed(() => {
+            const list = (planForm.value && planForm.value.jExpenses) || [];
+            return list.filter((e) => e.payMethod !== 'card').reduce((sum, e) => sum + calcJTwd(e.amount, e.currency, e.hasFee), 0);
+          });
+
+          const jPotentialItemsList = computed(() => {
+            if (!planForm.value || !planForm.value.days) return [];
+            const res = [];
+            planForm.value.days.forEach((d, idx) => {
+              (d.items || []).forEach((it) => {
+                if (it.isPotential && Number(it.cost) > 0) {
+                  res.push({
+                    id: it.id,
+                    dayLabel: `DAY ${idx + 1} (${d.date.slice(5)})`,
+                    title: it.title || it.place,
+                    cost: it.cost,
+                    currency: it.currency || 'JPY',
+                    twd: calcJTwd(it.cost, it.currency || 'JPY', false)
+                  });
+                }
+              });
+            });
+            return res;
+          });
+
+          const jPotentialTotalTwd = computed(() => jPotentialItemsList.value.reduce((s, i) => s + i.twd, 0));
+
+          const openJBudgetModal = () => {
+            showJBudgetModal.value = true;
+          };
+
+          const addJFamilyMember = () => {
+            if (!planForm.value.jFamily) planForm.value.jFamily = [];
+            planForm.value.jFamily.push({
+              id: uid(),
+              avatar: '👩',
+              name: '',
+              engName: '',
+              passport: '',
+              expiry: '',
+              phone: '',
+              seat: '',
+              note: ''
+            });
+          };
+
+          const copyTextQuick = async (text, label) => {
+            if (!text) return;
+            let ok = false;
+            try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(text);
+                ok = true;
+              }
+            } catch (e) {}
+            if (!ok) {
+              const ta = document.createElement('textarea');
+              ta.value = text;
+              ta.style.position = 'fixed';
+              ta.style.opacity = '0';
+              document.body.appendChild(ta);
+              ta.select();
+              try {
+                document.execCommand('copy');
+                ok = true;
+              } catch (e) {}
+              document.body.removeChild(ta);
+            }
+            if (ok) notify('已複製' + label + '！');
+          };
+
+          const openJShareModal = () => {
+            jShareMode.value = 'all';
+            showJShareModal.value = true;
+          };
+
+          const jLineShareText = computed(() => {
+            if (!planForm.value) return '';
+            const days = planForm.value.days || [];
+            const targetDays = jShareMode.value === 'day' && days[activeDay.value] ? [{ d: days[activeDay.value], idx: activeDay.value }] : days.map((d, idx) => ({ d, idx }));
+            const lines = [`✈️ ${planForm.value.name || '出國行程'}`, `━━━━━━━━━━━━━━`];
+
+            targetDays.forEach(({ d, idx }) => {
+              lines.push(`\n📅 DAY ${idx + 1}（${d.date.slice(5)} ${getWeekdayLabel(d.date)}）${d.title ? '｜' + d.title : ''}`);
+              const items = [...(d.items || [])].sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
+              if (!items.length) lines.push('  （尚無排定行程）');
+              items.forEach((it) => {
+                const iconMap = { spot: '📍', food: '🍽️', transport: '🚆', flight: '✈️', hotel: '🏨' };
+                const icon = iconMap[it.type] || '📍';
+                const title = it.title || it.place || '';
+                if (it.type === 'flight') {
+                  lines.push(`⏰ ${it.time || ''} ${icon} ${it.flAirline || title} ${it.flCode || ''}`);
+                  lines.push(`   🛫 ${it.flDepAirport || ''} (${it.flDepIata || ''}) ➔ 🛬 ${it.flArrAirport || ''} (${it.flArrIata || ''}) ${it.flArrTime || ''}`);
+                  if (it.flStopCity) lines.push(`   🔄 轉機：${it.flStopCity}（停 ${it.flStopWait || ''} ${it.flNextCode ? '接 ' + it.flNextCode : ''}）`);
+                  if (it.flBagChecked) lines.push(`   🧳 行李：托運 ${it.flBagChecked} / 手提 ${it.flBagCabin || ''}`);
+                } else if (it.type === 'transport') {
+                  lines.push(`⏰ ${it.time || ''} ${icon} ${title}（${it.trFrom || ''} ➔ ${it.trTo || ''}）`);
+                } else {
+                  lines.push(`⏰ ${it.time || ''} ${icon} ${title}`);
+                }
+                if (Number(it.cost) > 0) lines.push(`   💰 預估費用：${it.currency || 'JPY'} ${it.cost}`);
+                if (it.tip || it.note) lines.push(`   💡 提醒：${it.tip || it.note}`);
+              });
+            });
+            return lines.join('\n');
+          });
 
           const sortedPlans = computed(() => [...plans.value].sort(compareDateDesc));
 
@@ -2988,7 +3820,15 @@
           const openPlanEditor = (p) => {
             convertingFromTripId.value = null;
             planForm.value = JSON.parse(JSON.stringify(p));
-            planTab.value = 'prep';
+            if (!planForm.value.jExpenses) planForm.value.jExpenses = [];
+            if (!planForm.value.jFamily) planForm.value.jFamily = [];
+            if (planForm.value.category === '出國') {
+              planTab.value = 'j_days';
+              if (planForm.value.jRates) jRates.value = { ...jRates.value, ...planForm.value.jRates };
+              fetchLiveJRates(true);
+            } else {
+              planTab.value = 'prep';
+            }
             activeDay.value = 0;
           };
 
@@ -3000,6 +3840,16 @@
             f.info = (f.info || []).filter((i) => !(i.tpl && !i.value && !i.done));
             tpl.checks.forEach((t) => f.checklist.push({ id: uid(), text: t, done: false, tpl: true }));
             tpl.fields.forEach((l) => f.info.push({ id: uid(), label: l, value: '', done: false, tpl: true }));
+            if (cat === '出國') {
+              if (!f.jExpenses) f.jExpenses = [];
+              if (!f.jFamily) f.jFamily = [];
+              if (!['j_days', 'j_expense', 'j_tips', 'j_family', 'info'].includes(planTab.value)) {
+                planTab.value = 'j_days';
+              }
+              fetchLiveJRates(true);
+            } else if (planTab.value.startsWith('j_')) {
+              planTab.value = 'prep';
+            }
           };
 
           const syncDays = () => {
@@ -3034,14 +3884,15 @@
               info: [],
               infoNote: '',
               days: [],
-              pocket: []
+              pocket: [],
+              jExpenses: [],
+              jFamily: []
             };
             applyTemplate(planForm.value.category);
-            planTab.value = 'prep';
+            planTab.value = planForm.value.category === '出國' ? 'j_days' : 'prep';
             activeDay.value = 0;
           };
 
-          // 現有旅程回憶 → 一鍵轉為預約行程
           const tripToPlan = (trip, fromEdit) => {
             if (!trip) return;
             const cat = PLAN_CATS.includes(trip.category) ? trip.category : '一般';
@@ -3060,7 +3911,9 @@
               info: [],
               infoNote: trip.desc || '',
               days: [],
-              pocket: []
+              pocket: [],
+              jExpenses: [],
+              jFamily: []
             };
             applyTemplate(cat);
             if (start) {
@@ -3069,9 +3922,13 @@
                 planForm.value.days[0].title = trip.name || '';
                 planForm.value.days[0].items.push({
                   id: uid(),
-                  time: '',
+                  type: 'spot',
+                  time: '09:00',
+                  title: trip.location || trip.name || '',
                   place: trip.location || trip.name || '',
+                  location: trip.location || '',
                   note: trip.desc || '',
+                  tip: trip.desc || '',
                   photo: trip.photo || '',
                   nearby: []
                 });
@@ -3082,7 +3939,7 @@
             removeSourceTripOnSave.value = true;
             if (fromEdit) showEditModal.value = false;
             else showDetailModal.value = false;
-            planTab.value = 'prep';
+            planTab.value = cat === '出國' ? 'j_days' : 'prep';
             activeDay.value = 0;
             showPlanModal.value = true;
             notify('已帶入行程資料，確認內容後點擊「儲存預約」即可完成轉換');
@@ -3228,7 +4085,6 @@
             }
           };
 
-          // 預約行程 → 一鍵轉為旅程回憶
           const planToTrip = async (p) => {
             if (!p || !p.name) {
               notify('請先填寫行程名稱', 'error');
@@ -3236,7 +4092,7 @@
             }
             const lines = [];
             (p.days || []).forEach((d, i) => {
-              const places = (d.items || []).map((it) => it.place).filter(Boolean).join(' → ');
+              const places = (d.items || []).map((it) => it.title || it.place).filter(Boolean).join(' → ');
               if (d.title || places) {
                 lines.push('Day ' + (i + 1) + (d.title ? '｜' + d.title : '') + (places ? '：' + places : ''));
               }
@@ -3270,7 +4126,7 @@
             notify('已將預約內容帶入新回憶，確認後點擊「儲存典藏回憶」即可');
           };
 
-          // ===== 足跡數據 Bento 儀表板 & 鑽取清單 =====
+          // ===== 足跡數據 Bento 儀表板 =====
           const showAnalyticsModal = ref(false);
           const analyticsDrill = ref({ type: 'trips', value: null });
           const analyticsListRef = ref(null);
@@ -3337,7 +4193,6 @@
 
               const currentThemeConfig = themes[currentTheme.value] || themes.calm_sakura;
 
-              // 圓環圖（分類佔比）
               const catCounts = {};
               trips.value.forEach((t) => {
                 const c = String(t.category || '一般').trim() || '一般';
@@ -3382,7 +4237,6 @@
                 }
               });
 
-              // 長條圖（歷年足跡）
               const yearCounts = {};
               trips.value.forEach((t) => {
                 const yr = formatDate(t.startDate).substring(0, 4);
@@ -3549,7 +4403,6 @@
             }
           };
 
-          // ===== 捲動、外部點擊與 PWA 監聽 =====
           const showBackToTop = ref(false);
           const handleScroll = () => {
             showBackToTop.value = window.scrollY > 280;
@@ -3612,6 +4465,13 @@
             convertingFromTripId, removeSourceTripOnSave,
             openPlanModal, openPlanEditor, newPlan, applyTemplate, syncDays, mapSearch, toPocket, pickImage,
             savePlan, deletePlan, planToTrip, tripToPlan,
+            jFilterType, showJItemModal, jItemForm, openJItemModal, saveJItem, deleteJItem,
+            filteredJDayItems, getWeekdayLabel, getJItemTypeLabel, getJItemBadgeStyle,
+            showJRateModal, jRates, jRateStatusText, openJRateModal, fetchLiveJRates, saveJRates, calcJTwd,
+            jNewExp, quickJExpenseFromItem, addJExpense, jTotalExpenseTwd, jCardExpenseTwd, jCashExpenseTwd,
+            showJBudgetModal, jPotentialItemsList, jPotentialTotalTwd, openJBudgetModal,
+            addJFamilyMember, copyTextQuick,
+            showJShareModal, jShareMode, jLineShareText, openJShareModal,
             showAnalyticsModal, analyticsDrill, analyticsListRef, locationSummaryList,
             analyticsDrillTitle, analyticsDrillItems, openAnalytics, selectAnalyticsDrill, openDrillItem,
             showMapModal, openMap, mapStatus,

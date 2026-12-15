@@ -2452,22 +2452,33 @@
           });
         };
 
-        const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+        const scrollToTop = () => {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
 
         onMounted(async () => {
           applyTheme(currentThemeId.value);
           setFontMode(fontMode.value);
 
-          // 先載入本機快取讓畫面瞬間呈現
+          // 先載入本機快取讓畫面瞬間呈現（避免與手機 PWA 啟動畫面重複顯示雙重載入）
+          let hasLocalCache = false;
           try {
             const cTrips = JSON.parse(localStorage.getItem('tabi_trips_cache') || 'null');
-            if (Array.isArray(cTrips) && cTrips.length) trips.value = cTrips.map(t => ({ ...t, _imgErr: false, _imgTryIdx: 0 }));
+            if (Array.isArray(cTrips) && cTrips.length) {
+              trips.value = cTrips.map(t => ({ ...t, _imgErr: false, _imgTryIdx: 0 }));
+              hasLocalCache = true;
+            }
             const cPlans = JSON.parse(localStorage.getItem('tabi_plans_cache') || 'null');
             if (Array.isArray(cPlans)) plans.value = cPlans.map(ensurePlanStructure);
           } catch (e) {}
 
-          await reloadFromCloud(false);
-          initialLoading.value = false;
+          if (hasLocalCache) {
+            initialLoading.value = false;
+            reloadFromCloud(false); // 背景靜默同步最新試算表資料
+          } else {
+            await reloadFromCloud(false);
+            initialLoading.value = false;
+          }
 
           carouselTimer = setInterval(() => {
             if (carouselPlaying.value && carouselTrips.value.length > 1) nextCarousel();

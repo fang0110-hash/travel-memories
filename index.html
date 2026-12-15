@@ -150,15 +150,21 @@
     .holo-orb-core {
       position: relative;
       z-index: 2;
-      width: 54px;
-      height: 54px;
+      width: 55px;
+      height: 55px;
       border-radius: 9999px;
       overflow: hidden;
-      background: radial-gradient(circle at 30% 30%, #1f2e34, #0c1417);
+      background: #142023;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.25);
+    }
+    .icon-crop-clean {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(1.22);
+      display: block;
     }
     .fab-pill {
       background: linear-gradient(135deg, rgba(30, 41, 46, 0.92), rgba(15, 23, 27, 0.95));
@@ -183,7 +189,7 @@
             :src="iconSrc"
             @error="iconLoadError = true"
             alt="旅の記錄"
-            class="w-full h-full object-cover"
+            class="icon-crop-clean"
           />
           <i v-else class="fas fa-compass text-2xl text-teal-300"></i>
         </div>
@@ -198,13 +204,13 @@
     <header class="sticky top-0 z-30 bg-theme-card/90 backdrop-blur-md border-b border-theme">
       <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 rounded-2xl overflow-hidden border border-theme soft-surface flex items-center justify-center shrink-0 shadow-sm">
+          <div class="w-10 h-10 rounded-2xl overflow-hidden flex items-center justify-center shrink-0 shadow-sm">
             <img
               v-if="!iconLoadError"
               :src="iconSrc"
               @error="iconLoadError = true"
               alt="Logo"
-              class="w-full h-full object-cover"
+              class="icon-crop-clean"
             />
             <i v-else class="fas fa-compass text-lg text-teal-500"></i>
           </div>
@@ -544,7 +550,10 @@
           <span class="w-7 h-7 rounded-full bg-pink-200 text-slate-900 flex items-center justify-center"><i class="fas fa-plus"></i></span>
         </button>
         <button type="button" @click="fabOpen = false; showPlanManager = true" class="fab-pill px-4 py-2 rounded-full text-xs font-bold flex items-center gap-2.5 hover:scale-105 transition">
-          <span>預約行程</span>
+          <span class="flex items-center gap-1.5">
+            <span>預約行程</span>
+            <span v-if="plans.length > 0" class="px-1.5 py-0.5 rounded-full bg-amber-300 text-slate-950 font-mono-code text-[10px] leading-none font-bold">{{ plans.length }}</span>
+          </span>
           <span class="w-7 h-7 rounded-full bg-amber-200 text-slate-900 flex items-center justify-center"><i class="fas fa-calendar-check"></i></span>
         </button>
         <button type="button" @click="fabOpen = false; openStatsModal()" class="fab-pill px-4 py-2 rounded-full text-xs font-bold flex items-center gap-2.5 hover:scale-105 transition">
@@ -573,11 +582,16 @@
               :src="iconSrc"
               @error="iconLoadError = true"
               alt="選單"
-              class="w-full h-full object-cover"
+              class="icon-crop-clean"
             />
             <i v-else class="fas fa-compass text-2xl text-teal-300"></i>
           </template>
         </div>
+        <span
+          v-if="!fabOpen && plans.length > 0"
+          class="absolute -top-1 -right-1 z-10 min-w-[20px] h-5 px-1.5 rounded-full bg-amber-300 text-slate-950 font-mono-code text-[11px] font-bold flex items-center justify-center shadow-md border border-slate-900/20"
+          title="預約行程數量"
+        >{{ plans.length }}</span>
       </button>
     </div>
 
@@ -712,6 +726,7 @@
           <div class="flex items-center gap-2 min-w-0">
             <i class="fas text-lg" :class="activePlan ? getCategoryIcon(activePlan.category) : 'fa-calendar-check'" :style="{ color: activePlan ? getCategoryColor(activePlan.category) : '#f59e0b' }"></i>
             <h3 class="text-base font-bold truncate">{{ activePlan ? activePlan.name : '預約行程管理' }}</h3>
+            <span v-if="!activePlan" class="px-2 py-0.5 rounded-full soft-surface border border-theme font-mono-code text-[11px] font-bold text-theme-muted shrink-0">共 {{ sortedPlans.length }} 筆</span>
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <button v-if="!activePlan" type="button" @click="reloadFromCloud(true)" class="px-3 py-1.5 rounded-full soft-surface border border-theme text-xs font-medium hover:opacity-90">

@@ -416,11 +416,16 @@
               <div v-if="trip.location" class="text-xs text-theme-muted flex items-center gap-1.5">
                 <i class="fas fa-location-dot text-rose-400"></i><span>{{ trip.location }}</span>
               </div>
-              <p class="text-sm text-theme-muted leading-relaxed line-clamp-3">{{ trip.desc || '點擊查看或補寫這段旅程的回憶故事...' }}</p>
+              <p class="text-sm text-theme-muted leading-relaxed line-clamp-3">{{ trip.desc || '點擊查看這段旅程的回憶詳情與相簿...' }}</p>
             </div>
             <div class="flex items-center justify-between pt-3 border-t border-theme text-xs">
-              <div class="text-amber-400 tracking-wider">{{ '★'.repeat(trip.rating || 5) }}</div>
-              <span class="text-theme-muted font-medium">閱讀 / 編輯回憶 <i class="fas fa-arrow-right ml-1"></i></span>
+              <div class="flex items-center gap-3">
+                <span class="text-amber-400 tracking-wider">{{ '★'.repeat(trip.rating || 5) }}</span>
+                <span v-if="parseAlbumList(trip.albumUrl).length" class="text-teal-500 font-medium">
+                  <i class="fas fa-photo-film mr-1"></i>{{ parseAlbumList(trip.albumUrl).length }} 本相簿
+                </span>
+              </div>
+              <span class="text-theme-muted font-medium">查看回憶詳情 <i class="fas fa-arrow-right ml-1"></i></span>
             </div>
           </div>
         </article>
@@ -460,7 +465,9 @@
             </div>
             <div class="pt-2 border-t border-theme flex items-center justify-between text-xs">
               <span class="text-amber-400">{{ '★'.repeat(trip.rating || 5) }}</span>
-              <span v-if="trip.albumUrl" class="text-teal-500 font-medium"><i class="fas fa-photo-film mr-1"></i>含相簿</span>
+              <span v-if="parseAlbumList(trip.albumUrl).length" class="text-teal-500 font-medium">
+                <i class="fas fa-photo-film mr-1"></i>{{ parseAlbumList(trip.albumUrl).length }} 本相簿
+              </span>
             </div>
           </div>
         </div>
@@ -596,14 +603,162 @@
     </div>
 
     <!-- ========================================================================
-         彈窗 A：旅程回憶詳情 / 新增 / 編輯
+         彈窗 A-0：旅程回憶詳情閱覽（純瀏覽，點編輯才進入修改）
+         ======================================================================== -->
+    <div v-if="viewingTrip" @click.self="viewingTrip = null" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-5">
+      <div class="bg-theme-card rounded-3xl w-full max-w-2xl max-h-[92vh] flex flex-col border border-theme shadow-2xl overflow-hidden">
+        <!-- 頂部封面圖 -->
+        <div class="relative h-56 sm:h-72 bg-slate-900 shrink-0 overflow-hidden">
+          <img
+            v-if="getTripPhotoSrc(viewingTrip) && !viewingTrip._imgErr"
+            :src="getTripPhotoSrc(viewingTrip)"
+            referrerpolicy="no-referrer"
+            @error="handleTripPhotoError(viewingTrip)"
+            class="w-full h-full object-cover"
+          />
+          <div v-else class="w-full h-full flex flex-col items-center justify-center gap-2 text-white/85" :style="getCategoryHeroGradient(viewingTrip.category)">
+            <i class="fas text-5xl" :class="getCategoryIcon(viewingTrip.category)"></i>
+            <span class="text-xs font-bold tracking-wider">{{ viewingTrip.category }}</span>
+          </div>
+
+          <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/30"></div>
+
+          <!-- 右上角關閉鈕 -->
+          <button
+            type="button"
+            @click="viewingTrip = null"
+            class="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-black/55 hover:bg-black/75 backdrop-blur border border-white/20 text-white flex items-center justify-center transition"
+            title="關閉"
+          >
+            <i class="fas fa-times text-sm"></i>
+          </button>
+
+          <!-- 左上角分類與天數 -->
+          <div class="absolute top-3.5 left-4 flex flex-wrap items-center gap-1.5">
+            <span class="px-3 py-1 rounded-full text-xs font-bold text-slate-900 shadow" :style="{ backgroundColor: getCategoryColor(viewingTrip.category) }">
+              <i class="fas mr-1" :class="getCategoryIcon(viewingTrip.category)"></i>{{ viewingTrip.category }}
+            </span>
+            <span v-if="getTripDaysLabel(viewingTrip.startDate, viewingTrip.endDate)" class="px-2.5 py-1 rounded-full bg-black/55 backdrop-blur text-white text-[11px] font-mono-code border border-white/15">
+              {{ getTripDaysLabel(viewingTrip.startDate, viewingTrip.endDate) }}
+            </span>
+          </div>
+
+          <!-- 底部標題與日期 -->
+          <div class="absolute bottom-4 left-4 right-4 text-white space-y-1">
+            <h2 class="text-xl sm:text-2xl font-bold drop-shadow leading-snug">{{ viewingTrip.name }}</h2>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/90">
+              <span class="font-mono-code">
+                <i class="far fa-calendar mr-1 text-teal-300"></i>
+                {{ viewingTrip.startDate }}<template v-if="viewingTrip.endDate && viewingTrip.endDate !== viewingTrip.startDate"> ~ {{ viewingTrip.endDate }}</template>
+              </span>
+              <span v-if="viewingTrip.mood" class="px-2 py-0.5 rounded-full bg-white/15 backdrop-blur">{{ viewingTrip.mood }}</span>
+              <span class="text-amber-300 tracking-wider">{{ '★'.repeat(viewingTrip.rating || 5) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 詳情內容區 -->
+        <div class="p-5 overflow-y-auto space-y-5 flex-1">
+          <!-- 地點與導航 -->
+          <div v-if="viewingTrip.location" class="p-3.5 rounded-2xl soft-surface border border-theme flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0 text-xs sm:text-sm">
+              <i class="fas fa-location-dot text-rose-400 shrink-0"></i>
+              <span class="font-medium truncate">{{ viewingTrip.location }}</span>
+            </div>
+            <a
+              :href="'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(viewingTrip.location)"
+              target="_blank"
+              class="px-3 py-1.5 rounded-full bg-theme-card border border-theme text-teal-500 text-xs font-bold shrink-0 hover:opacity-85 transition"
+            >
+              <i class="fas fa-directions mr-1"></i>地圖導航
+            </a>
+          </div>
+
+          <!-- 旅程故事與回憶筆記 -->
+          <div class="space-y-2">
+            <div class="text-xs font-bold text-theme-muted flex items-center gap-1.5">
+              <i class="fas fa-feather-pointed text-teal-400"></i>
+              <span>旅程故事與筆記</span>
+            </div>
+            <div class="p-4 rounded-2xl soft-surface border border-theme text-sm leading-relaxed whitespace-pre-line min-h-[72px]">
+              {{ viewingTrip.desc || '這段旅程還沒有寫下文字故事，點擊下方「編輯回憶」隨時補上當時的心情。' }}
+            </div>
+          </div>
+
+          <!-- 旅程相簿區塊（支援多相簿＋直接建立雲端相簿） -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs font-bold text-theme-muted flex items-center gap-1.5">
+                <i class="fas fa-photo-film text-teal-400"></i>
+                <span>旅程相簿（{{ parseAlbumList(viewingTrip.albumUrl).length }}）</span>
+              </div>
+              <button
+                type="button"
+                :disabled="isCreatingAlbum"
+                @click="createCloudAlbumForTrip(viewingTrip, true)"
+                class="px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-500 text-xs font-bold hover:opacity-90 disabled:opacity-50 transition flex items-center gap-1.5"
+              >
+                <i class="fas" :class="isCreatingAlbum ? 'fa-spinner fa-spin' : 'fa-cloud-arrow-up'"></i>
+                <span>{{ isCreatingAlbum ? '建立中...' : '一鍵建立雲端相簿' }}</span>
+              </button>
+            </div>
+
+            <div v-if="parseAlbumList(viewingTrip.albumUrl).length > 0" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <a
+                v-for="(al, idx) in parseAlbumList(viewingTrip.albumUrl)"
+                :key="idx"
+                :href="al.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="p-3 rounded-2xl soft-surface border border-theme hover:border-teal-400/70 transition flex items-center justify-between gap-2.5 group"
+              >
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-9 h-9 rounded-xl bg-theme-card border border-theme flex items-center justify-center shrink-0">
+                    <i :class="getAlbumIcon(al.url)"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold truncate group-hover:text-teal-400 transition">{{ al.label }}</div>
+                    <div class="text-[10px] font-mono-code text-theme-muted truncate">{{ al.url }}</div>
+                  </div>
+                </div>
+                <i class="fas fa-arrow-up-right-from-square text-xs text-theme-muted shrink-0"></i>
+              </a>
+            </div>
+            <div v-else class="p-4 rounded-2xl border border-dashed border-theme text-center text-xs text-theme-muted">
+              尚未連結相簿，可點右上方「一鍵建立雲端相簿」，或點下方「編輯回憶」貼上 Google / FB 相簿連結。
+            </div>
+          </div>
+        </div>
+
+        <!-- 底部動作列 -->
+        <div class="px-5 py-3.5 border-t border-theme flex items-center justify-between gap-2">
+          <button
+            type="button"
+            @click="viewingTrip = null"
+            class="px-4 py-2 rounded-xl soft-surface border border-theme font-bold text-xs"
+          >
+            關閉
+          </button>
+          <button
+            type="button"
+            @click="startEditTrip(viewingTrip)"
+            class="px-5 py-2.5 rounded-xl btn-primary-glow font-bold text-xs flex items-center gap-1.5"
+          >
+            <i class="fas fa-pen-to-square"></i><span>編輯回憶</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================================
+         彈窗 A-1：新增 / 編輯旅程回憶（含多相簿管理與建立雲端相簿）
          ======================================================================== -->
     <div v-if="editingTrip" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-5">
       <div class="bg-theme-card rounded-3xl w-full max-w-2xl max-h-[92vh] flex flex-col border border-theme shadow-2xl overflow-hidden">
         <div class="px-5 py-4 border-b border-theme flex items-center justify-between">
           <h3 class="text-base font-bold flex items-center gap-2">
             <i class="fas" :class="getCategoryIcon(editingTrip.category)" :style="{ color: getCategoryColor(editingTrip.category) }"></i>
-            <span>{{ editingTrip.isNew ? '新增旅程回憶' : '旅程回憶詳情與編輯' }}</span>
+            <span>{{ editingTrip.isNew ? '新增旅程回憶' : '編輯旅程回憶' }}</span>
           </h3>
           <button type="button" @click="editingTrip = null" class="p-2 rounded-full soft-surface"><i class="fas fa-times"></i></button>
         </div>
@@ -688,14 +843,88 @@
             <input v-model="editingTrip.photo" @input="editingTrip._imgErr = false; editingTrip._imgTryIdx = 0" placeholder="支援 Google Drive 共享連結或一般圖片網址" class="w-full input-surface rounded-xl px-3 py-2 font-mono-code" />
           </div>
 
-          <div>
-            <div class="flex items-center justify-between mb-1">
-              <label class="text-theme-muted">相簿連結（Google 相簿 / FB 相簿，可多行）</label>
-              <a v-if="firstAlbumLink(editingTrip.albumUrl)" :href="firstAlbumLink(editingTrip.albumUrl)" target="_blank" class="text-teal-500 font-bold hover:underline">
-                <i class="fas fa-external-link-alt mr-1"></i>開啟相簿
-              </a>
+          <!-- 多相簿管理＋一鍵建立雲端相簿 -->
+          <div class="p-3.5 rounded-2xl soft-surface border border-theme space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-bold flex items-center gap-1.5">
+                <i class="fas fa-photo-film text-teal-400"></i>
+                <span>相簿管理（支援多本相簿）</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  :disabled="isCreatingAlbum"
+                  @click="createCloudAlbumForTrip(editingTrip, false)"
+                  class="px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-500 font-bold hover:opacity-90 disabled:opacity-50 flex items-center gap-1"
+                >
+                  <i class="fas" :class="isCreatingAlbum ? 'fa-spinner fa-spin' : 'fa-cloud-arrow-up'"></i>
+                  <span>{{ isCreatingAlbum ? '建立中...' : '一鍵建立雲端相簿' }}</span>
+                </button>
+                <button
+                  type="button"
+                  @click="showRawAlbumInput = !showRawAlbumInput"
+                  class="px-2.5 py-1.5 rounded-full bg-theme-card border border-theme text-theme-muted font-medium"
+                >
+                  {{ showRawAlbumInput ? '收合原始碼' : '多行貼上' }}
+                </button>
+              </div>
             </div>
-            <textarea v-model="editingTrip.albumUrl" rows="2" placeholder="貼上相簿連結..." class="w-full input-surface rounded-xl px-3 py-2 font-mono-code"></textarea>
+
+            <!-- 已加入的相簿清單 -->
+            <div v-if="parseAlbumList(editingTrip.albumUrl).length > 0" class="space-y-1.5">
+              <div
+                v-for="(al, idx) in parseAlbumList(editingTrip.albumUrl)"
+                :key="idx"
+                class="px-3 py-2 rounded-xl bg-theme-card border border-theme flex items-center justify-between gap-2"
+              >
+                <div class="flex items-center gap-2 min-w-0">
+                  <i :class="getAlbumIcon(al.url)" class="shrink-0"></i>
+                  <div class="min-w-0">
+                    <div class="font-bold truncate">{{ al.label }}</div>
+                    <div class="text-[10px] font-mono-code text-theme-muted truncate">{{ al.url }}</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <a :href="al.url" target="_blank" class="p-1.5 rounded-lg soft-surface text-teal-500" title="開啟相簿">
+                    <i class="fas fa-external-link-alt"></i>
+                  </a>
+                  <button type="button" @click="removeAlbumFromEditingTrip(idx)" class="p-1.5 rounded-lg bg-rose-500/15 text-rose-500" title="移除相簿">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 快速新增單筆相簿 -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <input
+                v-model="newAlbumLabel"
+                placeholder="相簿名稱（選填，如：Google相簿）"
+                class="sm:col-span-4 input-surface rounded-xl px-2.5 py-2"
+              />
+              <input
+                v-model="newAlbumUrl"
+                @keyup.enter="addAlbumToEditingTrip"
+                placeholder="貼上相簿網址 https://..."
+                class="sm:col-span-6 input-surface rounded-xl px-2.5 py-2 font-mono-code"
+              />
+              <button
+                type="button"
+                @click="addAlbumToEditingTrip"
+                class="sm:col-span-2 btn-primary-glow rounded-xl py-2 font-bold"
+              >
+                + 新增相簿
+              </button>
+            </div>
+
+            <!-- 進階原始多行編輯（相容舊資料或一次貼多行） -->
+            <textarea
+              v-if="showRawAlbumInput"
+              v-model="editingTrip.albumUrl"
+              rows="3"
+              placeholder="每行一筆，支援「相簿名稱 | 網址」或直接貼上網址..."
+              class="w-full input-surface rounded-xl px-3 py-2 font-mono-code"
+            ></textarea>
           </div>
 
           <div>
@@ -709,9 +938,14 @@
             刪除回憶
           </button>
           <div v-else></div>
-          <button type="button" @click="saveTripRecord" class="px-6 py-2.5 rounded-xl btn-primary-glow font-bold text-xs flex items-center gap-1.5">
-            <i class="fas fa-save"></i><span>儲存回憶</span>
-          </button>
+          <div class="flex items-center gap-2">
+            <button v-if="!editingTrip.isNew" type="button" @click="cancelEditToView" class="px-4 py-2 rounded-xl soft-surface border border-theme font-bold text-xs">
+              返回詳情
+            </button>
+            <button type="button" @click="saveTripRecord" class="px-6 py-2.5 rounded-xl btn-primary-glow font-bold text-xs flex items-center gap-1.5">
+              <i class="fas fa-save"></i><span>儲存回憶</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -813,6 +1047,15 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                :disabled="isCreatingAlbum"
+                @click="createCloudAlbumForPlan"
+                class="px-3 py-1.5 rounded-full bg-teal-500/15 border border-teal-500/35 text-teal-500 font-bold hover:opacity-90 disabled:opacity-50"
+              >
+                <i class="fas mr-1" :class="isCreatingAlbum ? 'fa-spinner fa-spin' : 'fa-cloud-arrow-up'"></i>
+                <span>{{ firstAlbumLink(activePlan.albumUrl) ? '開啟雲端相簿' : '建立雲端相簿' }}</span>
+              </button>
               <button type="button" @click="showSmartImportModal = true" class="px-3 py-1.5 rounded-full bg-rose-500/15 border border-rose-500/35 text-rose-500 font-bold hover:opacity-90">
                 <i class="fas fa-wand-magic-sparkles mr-1"></i>智慧匯入機票/名單
               </button>
@@ -891,16 +1134,13 @@
                       <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold text-white flex items-center gap-1" :style="{ backgroundColor: getJItemAccentColor(item.type) }">
                         <i class="fas" :class="getJItemIcon(item.type)"></i>{{ getJItemTypeLabel(item.type) }}
                       </span>
-                      <!-- 航班專屬摘要 -->
                       <span v-if="item.type === 'flight' && (item.flDepIata || item.flArrIata)" class="font-mono-code font-bold text-xs">
                         {{ item.flDepIata || '---' }} ➔ {{ item.flArrIata || '---' }} {{ item.flArrTime ? '(' + item.flArrTime + ')' : '' }}
                       </span>
                       <span v-if="item.type === 'flight' && item.flPnr" class="px-2 py-0.5 rounded bg-theme-card border border-theme font-mono-code text-[10px] font-bold">PNR: {{ item.flPnr }}</span>
-                      <!-- 交通專屬摘要 -->
                       <span v-if="item.type === 'transport' && (item.trFrom || item.trTo)" class="text-xs font-medium">
                         {{ item.trMode || '交通' }}：{{ item.trFrom || '起點' }} ➔ {{ item.trTo || '終點' }} {{ item.trArrTime ? '(' + item.trArrTime + ')' : '' }}
                       </span>
-                      <!-- 住宿專屬摘要 -->
                       <span v-if="item.type === 'hotel' && (item.htCheckOut || item.htRef)" class="px-2 py-0.5 rounded bg-theme-card border border-theme font-mono-code text-[10px]">
                         {{ item.htCheckOut ? '退房 ' + item.htCheckOut : '' }} {{ item.htRef ? '· 代號 ' + item.htRef : '' }}
                       </span>
@@ -1120,13 +1360,16 @@
             </div>
           </div>
 
-          <!-- ==================== 分頁 5：預約資訊（與每日航班自動同步） ==================== -->
+          <!-- ==================== 分頁 5：預約資訊（與每日航班、雲端相簿同步） ==================== -->
           <div v-else-if="planTab === 'info'" class="space-y-3">
             <div class="space-y-2">
               <div v-for="(inf, idx) in (activePlan.info || [])" :key="inf.id || idx" class="flex items-center gap-2">
                 <input type="checkbox" v-model="inf.done" class="w-4 h-4 accent-teal-500 rounded shrink-0" />
                 <input v-model="inf.label" placeholder="欄位名稱" class="w-32 sm:w-44 input-surface rounded-xl px-3 py-2 font-bold shrink-0" />
-                <input v-model="inf.value" placeholder="填寫內容（航班、訂房代號、保險單號...）" class="flex-1 input-surface rounded-xl px-3 py-2" />
+                <input v-model="inf.value" placeholder="填寫內容（航班、訂房代號、雲端相簿連結...）" class="flex-1 input-surface rounded-xl px-3 py-2" />
+                <a v-if="firstAlbumLink(inf.value)" :href="firstAlbumLink(inf.value)" target="_blank" class="p-2 rounded-xl soft-surface text-teal-500 shrink-0" title="開啟連結">
+                  <i class="fas fa-external-link-alt"></i>
+                </a>
                 <button type="button" @click="activePlan.info.splice(idx, 1)" class="text-rose-500 p-1.5 shrink-0"><i class="fas fa-times"></i></button>
               </div>
             </div>
@@ -1164,7 +1407,6 @@
           <button type="button" @click="showJItemModal = false" class="p-1.5 rounded-full soft-surface"><i class="fas fa-times"></i></button>
         </div>
 
-        <!-- 5 種類型切換 -->
         <div class="grid grid-cols-5 gap-1.5">
           <button
             v-for="tp in [['spot','景點'],['food','美食'],['transport','交通'],['flight','航班'],['hotel','住宿']]"
@@ -1179,7 +1421,6 @@
           </button>
         </div>
 
-        <!-- 天數與時間 -->
         <div class="grid grid-cols-3 gap-2">
           <div>
             <label class="block text-theme-muted mb-1">安排天數</label>
@@ -1202,7 +1443,6 @@
           <input v-model="jItemForm.title" :placeholder="getJItemTitlePlaceholder(jItemForm.type)" class="w-full input-surface rounded-xl px-3 py-2 font-bold" />
         </div>
 
-        <!-- 專屬欄位：航班 -->
         <div v-if="jItemForm.type === 'flight'" class="p-3 rounded-2xl soft-surface border border-theme space-y-2.5">
           <div class="font-bold text-blue-500"><i class="fas fa-plane mr-1"></i>航班與登機證詳情</div>
           <div class="grid grid-cols-2 gap-2">
@@ -1228,7 +1468,6 @@
           </div>
         </div>
 
-        <!-- 專屬欄位：交通 -->
         <div v-else-if="jItemForm.type === 'transport'" class="p-3 rounded-2xl soft-surface border border-theme space-y-2">
           <div class="font-bold text-sky-500"><i class="fas fa-train mr-1"></i>交通接駁詳情</div>
           <div class="grid grid-cols-2 gap-2">
@@ -1245,13 +1484,11 @@
           </div>
         </div>
 
-        <!-- 專屬欄位：美食 -->
         <div v-else-if="jItemForm.type === 'food'" class="p-3 rounded-2xl soft-surface border border-theme space-y-2">
           <div class="font-bold text-orange-500"><i class="fas fa-utensils mr-1"></i>美食餐廳詳情</div>
           <input v-model="jItemForm.fdMustEat" placeholder="必點推薦菜色（例如：生牛肉河粉、蛋咖啡）" class="w-full input-surface rounded-xl px-3 py-2" />
         </div>
 
-        <!-- 專屬欄位：住宿 -->
         <div v-else-if="jItemForm.type === 'hotel'" class="p-3 rounded-2xl soft-surface border border-theme space-y-2">
           <div class="font-bold text-purple-500"><i class="fas fa-bed mr-1"></i>飯店住宿詳情</div>
           <div class="grid grid-cols-2 gap-2">
@@ -1266,7 +1503,6 @@
           </div>
         </div>
 
-        <!-- 專屬欄位：景點 -->
         <div v-else class="p-3 rounded-2xl soft-surface border border-theme space-y-2">
           <div class="font-bold text-teal-500"><i class="fas fa-camera mr-1"></i>景點觀光詳情</div>
           <input v-model="jItemForm.spDuration" placeholder="預計停留時間（例如：約 2 小時）" class="w-full input-surface rounded-xl px-3 py-2" />
@@ -1389,7 +1625,6 @@
           class="w-full input-surface rounded-2xl p-3 font-mono-code leading-relaxed"
         ></textarea>
 
-        <!-- 即時辨識預覽 -->
         <div class="p-3.5 rounded-2xl soft-surface border border-theme space-y-1.5">
           <div class="font-bold">即時辨識預覽</div>
           <div>📌 預訂代號：<span class="font-mono-code font-bold text-teal-500">{{ parsedImportPreview.pnr || '未偵測' }}</span> ｜ 總金額：<span class="font-mono-code font-bold text-amber-500">{{ parsedImportPreview.total ? parsedImportPreview.total.toLocaleString() + ' TWD' : '未偵測' }}</span></div>
@@ -1671,7 +1906,13 @@
         let carouselTimer = null;
 
         // 彈窗狀態
+        const viewingTrip = ref(null);
         const editingTrip = ref(null);
+        const newAlbumLabel = ref('');
+        const newAlbumUrl = ref('');
+        const showRawAlbumInput = ref(false);
+        const isCreatingAlbum = ref(false);
+
         const showPlanManager = ref(false);
         const activePlan = ref(null);
         const planTab = ref('days');
@@ -1765,6 +2006,15 @@
           return '';
         };
 
+        const getTripDaysLabel = (start, end) => {
+          if (!start) return '';
+          const s = new Date(start);
+          const e = new Date(end || start);
+          if (isNaN(s.getTime()) || isNaN(e.getTime())) return '';
+          const days = Math.max(1, Math.round((e - s) / 86400000) + 1);
+          return days === 1 ? '1 日遊' : `${days} 天 ${days - 1} 夜`;
+        };
+
         // 三重備援圖片網址解析（Google Drive 3 種縮圖自動切換 + 多行支援）
         const getPhotoCandidates = (rawUrl) => {
           const str = String(rawUrl || '').trim();
@@ -1817,6 +2067,69 @@
         const firstAlbumLink = (raw) => {
           const m = String(raw || '').match(/https?:\/\/[^\s]+/);
           return m ? m[0] : '';
+        };
+
+        // 多相簿解析與圖示辨識
+        const parseAlbumList = (raw) => {
+          const str = String(raw || '').trim();
+          if (!str) return [];
+          const lines = str.split(/[\n\r]+/).map(s => s.trim()).filter(Boolean);
+          const list = [];
+          lines.forEach((line, idx) => {
+            const urlMatch = line.match(/https?:\/\/[^\s]+/);
+            if (!urlMatch) return;
+            const url = urlMatch[0];
+            let label = line
+              .replace(url, '')
+              .replace(/^[|｜:：\-\s]+|[|｜:：\-\s]+$/g, '')
+              .trim();
+            if (!label) {
+              if (/drive\.google\.com/i.test(url)) label = 'Google 雲端相簿';
+              else if (/photos\.(?:app\.goo\.gl|google\.com)/i.test(url)) label = 'Google 相簿';
+              else if (/facebook\.com|fb\.com/i.test(url)) label = 'Facebook 相簿';
+              else label = `旅程相簿 ${idx + 1}`;
+            }
+            list.push({ label, url });
+          });
+          return list;
+        };
+
+        const getAlbumIcon = (url) => {
+          const u = String(url || '');
+          if (/drive\.google\.com/i.test(u)) return 'fab fa-google-drive text-emerald-400';
+          if (/photos\.(?:app\.goo\.gl|google\.com)/i.test(u)) return 'fas fa-images text-sky-400';
+          if (/facebook\.com|fb\.com/i.test(u)) return 'fab fa-facebook text-blue-400';
+          return 'fas fa-photo-film text-teal-400';
+        };
+
+        const appendAlbumEntry = (targetObj, url, label = '') => {
+          const cleanUrl = String(url || '').trim();
+          if (!cleanUrl) return false;
+          const existing = parseAlbumList(targetObj.albumUrl);
+          if (existing.some(x => x.url === cleanUrl)) return false;
+          const entry = label.trim() ? `${label.trim()} | ${cleanUrl}` : cleanUrl;
+          targetObj.albumUrl = targetObj.albumUrl && targetObj.albumUrl.trim()
+            ? `${targetObj.albumUrl.trim()}\n${entry}`
+            : entry;
+          return true;
+        };
+
+        const addAlbumToEditingTrip = () => {
+          if (!editingTrip.value) return;
+          const u = newAlbumUrl.value.trim();
+          if (!/^https?:\/\//i.test(u)) return showToast('請貼上有效的 http:// 或 https:// 相簿連結');
+          const added = appendAlbumEntry(editingTrip.value, u, newAlbumLabel.value);
+          if (!added) return showToast('這個相簿連結已經在清單中');
+          newAlbumLabel.value = '';
+          newAlbumUrl.value = '';
+          showToast('已加入相簿連結（別忘了按儲存回憶）');
+        };
+
+        const removeAlbumFromEditingTrip = (idx) => {
+          if (!editingTrip.value) return;
+          const list = parseAlbumList(editingTrip.value.albumUrl);
+          list.splice(idx, 1);
+          editingTrip.value.albumUrl = list.map(item => `${item.label} | ${item.url}`).join('\n');
         };
 
         // 分類顏色、圖示與漸層
@@ -1882,7 +2195,91 @@
           return data;
         };
 
+        // 一鍵建立 Google Drive 雲端相簿（回憶用）
+        const createCloudAlbumForTrip = async (tripTarget, autoSaveToCloud = false) => {
+          if (!tripTarget) return;
+          if (!tripTarget.name || !tripTarget.name.trim()) {
+            return showToast('請先填寫「旅程標題」再建立雲端相簿');
+          }
+          isCreatingAlbum.value = true;
+          try {
+            const res = await callCloudApi('createCloudAlbum', {
+              name: tripTarget.name.trim(),
+              startDate: tripTarget.startDate || '',
+              withInfoSubfolder: false
+            });
+            if (!res || !res.url) throw new Error('後端未回傳雲端資料夾網址');
+
+            appendAlbumEntry(tripTarget, res.url, 'Google 雲端相簿');
+
+            if (autoSaveToCloud) {
+              const rec = { ...tripTarget };
+              delete rec.isNew; delete rec._imgErr; delete rec._imgTryIdx;
+              const idx = trips.value.findIndex(x => x.id === rec.id);
+              if (idx > -1) trips.value[idx] = { ...rec, _imgErr: false, _imgTryIdx: 0 };
+              safeSaveCache('tabi_trips_cache', trips.value);
+              await callCloudApi('saveTripRecord', rec);
+              showToast('雲端相簿已建立並自動存入回憶！');
+            } else {
+              showToast('雲端相簿已建立並填入清單！');
+            }
+            window.open(res.url, '_blank');
+          } catch (err) {
+            showToast('建立相簿失敗：' + (err.message || '請確認 GAS 後端已更新 createCloudAlbum'));
+          } finally {
+            isCreatingAlbum.value = false;
+          }
+        };
+
+        // 一鍵建立 / 開啟 Google Drive 雲端相簿（預約行程用，附帶「標題-相關資訊」子資料夾）
+        const createCloudAlbumForPlan = async () => {
+          if (!activePlan.value) return;
+          const existingUrl = firstAlbumLink(activePlan.value.albumUrl);
+          if (existingUrl) {
+            window.open(existingUrl, '_blank');
+            return;
+          }
+          if (!activePlan.value.name || !activePlan.value.name.trim()) {
+            return showToast('請先填寫行程名稱再建立雲端相簿');
+          }
+          isCreatingAlbum.value = true;
+          try {
+            const res = await callCloudApi('createCloudAlbum', {
+              name: activePlan.value.name.trim(),
+              startDate: activePlan.value.startDate || '',
+              withInfoSubfolder: true
+            });
+            if (!res || !res.url) throw new Error('後端未回傳雲端資料夾網址');
+
+            appendAlbumEntry(activePlan.value, res.url, 'Google 雲端相簿');
+            if (!Array.isArray(activePlan.value.info)) activePlan.value.info = [];
+            const row = activePlan.value.info.find(x => String(x.label || '').includes('雲端相簿'));
+            if (row) { row.value = res.url; row.done = true; }
+            else activePlan.value.info.unshift({ id: uid(), label: '雲端相簿', value: res.url, done: true });
+
+            if (res.infoSubfolderUrl) {
+              const subRow = activePlan.value.info.find(x => String(x.label || '').includes('相關資訊'));
+              if (subRow) { subRow.value = res.infoSubfolderUrl; subRow.done = true; }
+              else activePlan.value.info.splice(1, 0, { id: uid(), label: '行前相關資訊資料夾', value: res.infoSubfolderUrl, done: true });
+            }
+
+            await savePlanRecord();
+            showToast('已建立雲端相簿與「相關資訊」子資料夾！');
+            window.open(res.url, '_blank');
+          } catch (err) {
+            showToast('建立相簿失敗：' + (err.message || '請確認 GAS 後端已更新 createCloudAlbum'));
+          } finally {
+            isCreatingAlbum.value = false;
+          }
+        };
+
         const ensurePlanStructure = (p) => {
+          const infoList = Array.isArray(p.info) ? p.info : [];
+          let albumUrl = p.albumUrl || '';
+          if (!albumUrl) {
+            const albumRow = infoList.find(x => String(x.label || '').includes('相簿') && firstAlbumLink(x.value));
+            if (albumRow) albumUrl = firstAlbumLink(albumRow.value);
+          }
           const plan = {
             id: p.id || uid(),
             name: p.name || '未命名行程',
@@ -1891,15 +2288,15 @@
             endDate: normalizeDate(p.endDate) || normalizeDate(p.startDate) || new Date().toISOString().slice(0, 10),
             location: p.location || '',
             status: p.status || '規劃中',
+            albumUrl,
             checklist: Array.isArray(p.checklist) ? p.checklist : [],
-            info: Array.isArray(p.info) ? p.info : [],
+            info: infoList,
             infoNote: p.infoNote || '',
             days: Array.isArray(p.days) ? p.days : [],
             pocket: Array.isArray(p.pocket) ? p.pocket : [],
             jExpenses: Array.isArray(p.jExpenses) ? p.jExpenses : [],
             jFamily: Array.isArray(p.jFamily) ? p.jFamily : []
           };
-          // 確保每日項目皆有唯一 id
           plan.days.forEach(d => {
             if (!Array.isArray(d.items)) d.items = [];
             d.items.forEach(it => { if (!it.id) it.id = uid(); });
@@ -2019,16 +2416,43 @@
         const prevCarousel = () => { if (carouselTrips.value.length) carouselIdx.value = (carouselIdx.value - 1 + carouselTrips.value.length) % carouselTrips.value.length; };
         const toggleCarouselPlay = () => { carouselPlaying.value = !carouselPlaying.value; };
 
-        // 旅程回憶 CRUD
+        // 旅程回憶：瀏覽詳情 -> 切換編輯 -> 儲存/刪除
+        const openTripDetail = (t) => {
+          viewingTrip.value = { ...t, _imgErr: false, _imgTryIdx: 0 };
+        };
+
         const openNewTripModal = () => {
           const today = new Date().toISOString().slice(0, 10);
+          viewingTrip.value = null;
+          newAlbumLabel.value = '';
+          newAlbumUrl.value = '';
+          showRawAlbumInput.value = false;
           editingTrip.value = { id: uid(), name: '', startDate: today, endDate: today, location: '', category: '一般', desc: '', photo: '', albumUrl: '', mood: '😄 開心', rating: 5, _imgErr: false, _imgTryIdx: 0, isNew: true };
         };
-        const openTripDetail = (t) => {
+
+        const startEditTrip = (t) => {
+          viewingTrip.value = null;
+          newAlbumLabel.value = '';
+          newAlbumUrl.value = '';
+          showRawAlbumInput.value = false;
           editingTrip.value = { ...t, _imgErr: false, _imgTryIdx: 0, isNew: false };
         };
+
+        const cancelEditToView = () => {
+          if (!editingTrip.value) return;
+          const orig = trips.value.find(x => x.id === editingTrip.value.id);
+          editingTrip.value = null;
+          if (orig) viewingTrip.value = { ...orig, _imgErr: false, _imgTryIdx: 0 };
+        };
+
         const saveTripRecord = async () => {
           if (!editingTrip.value.name) return showToast('請輸入旅程標題');
+          // 若使用者在「快速新增相簿」欄貼了網址但忘記按「+ 新增相簿」，自動幫他收錄
+          if (newAlbumUrl.value && /^https?:\/\//i.test(newAlbumUrl.value.trim())) {
+            appendAlbumEntry(editingTrip.value, newAlbumUrl.value, newAlbumLabel.value);
+            newAlbumLabel.value = '';
+            newAlbumUrl.value = '';
+          }
           const rec = { ...editingTrip.value };
           delete rec.isNew; delete rec._imgErr; delete rec._imgTryIdx;
           const idx = trips.value.findIndex(x => x.id === rec.id);
@@ -2036,6 +2460,7 @@
           else trips.value.unshift({ ...rec, _imgErr: false, _imgTryIdx: 0 });
           safeSaveCache('tabi_trips_cache', trips.value);
           editingTrip.value = null;
+          viewingTrip.value = { ...rec, _imgErr: false, _imgTryIdx: 0 };
           try {
             await callCloudApi('saveTripRecord', rec);
             cloudConnected.value = true;
@@ -2044,10 +2469,12 @@
             showToast('已儲存於本機（雲端同步失敗：' + e.message + '）');
           }
         };
+
         const deleteTripRecord = async (id) => {
           trips.value = trips.value.filter(x => x.id !== id);
           safeSaveCache('tabi_trips_cache', trips.value);
           editingTrip.value = null;
+          viewingTrip.value = null;
           try {
             await callCloudApi('deleteTripRecord', id);
             cloudConnected.value = true;
@@ -2089,6 +2516,7 @@
             endDate: today,
             location: '',
             status: '規劃中',
+            albumUrl: '',
             checklist: tpl.checklist.map(text => ({ id: uid(), text, done: false })),
             info: tpl.info.map(label => ({ id: uid(), label, value: '', done: false })),
             days: buildDaysBetween(today, today, [])
@@ -2162,12 +2590,20 @@
         const convertPlanToTrip = () => {
           if (!activePlan.value) return;
           const p = activePlan.value;
+          let carryAlbum = p.albumUrl || '';
+          if (!carryAlbum && Array.isArray(p.info)) {
+            const albumRow = p.info.find(x => String(x.label || '').includes('相簿') && firstAlbumLink(x.value));
+            if (albumRow) carryAlbum = `Google 雲端相簿 | ${firstAlbumLink(albumRow.value)}`;
+          }
           showPlanManager.value = false;
           activePlan.value = null;
+          newAlbumLabel.value = '';
+          newAlbumUrl.value = '';
+          showRawAlbumInput.value = false;
           editingTrip.value = {
             id: uid(), name: p.name, startDate: p.startDate, endDate: p.endDate,
             location: p.location, category: p.category,
-            desc: p.infoNote || '', photo: '', albumUrl: '', mood: '😄 開心', rating: 5,
+            desc: p.infoNote || '', photo: '', albumUrl: carryAlbum, mood: '😄 開心', rating: 5,
             _imgErr: false, _imgTryIdx: 0, isNew: true
           };
         };
@@ -2246,7 +2682,6 @@
         const saveJItem = (keepOpenForNext = false) => {
           const f = jItemForm.value;
           if (!f.title || !f.title.trim()) return showToast('請輸入項目名稱');
-          // 僅保留當前類型專屬欄位，徹底杜絕跨類型殘留（例如美食出現航班 PNR）
           const clean = {
             id: f.id || uid(),
             type: f.type,
@@ -2534,7 +2969,6 @@
           applyTheme(currentThemeId.value);
           setFontMode(fontMode.value);
 
-          // 先載入本機快取讓畫面瞬間呈現（避免與手機 PWA 啟動畫面重複顯示雙重載入）
           let hasLocalCache = false;
           try {
             const cTrips = JSON.parse(safeGetStorage('tabi_trips_cache', 'null'));
@@ -2548,7 +2982,7 @@
 
           if (hasLocalCache) {
             initialLoading.value = false;
-            reloadFromCloud(false); // 背景靜默同步最新試算表資料
+            reloadFromCloud(false);
           } else {
             await reloadFromCloud(false);
             initialLoading.value = false;
@@ -2567,7 +3001,8 @@
           uid, initialLoading, isSyncing, cloudConnected, cloudApiUrl, iconSrc, iconLoadError,
           fabOpen, showBackToTop, toastMessage, trips, plans, searchQuery, selectedCategory,
           selectedYear, viewMode, fontMode, carouselIdx, carouselPlaying,
-          editingTrip, showPlanManager, activePlan, planTab, activeDayIdx, jDayFilter,
+          viewingTrip, editingTrip, newAlbumLabel, newAlbumUrl, showRawAlbumInput, isCreatingAlbum,
+          showPlanManager, activePlan, planTab, activeDayIdx, jDayFilter,
           showJItemModal, jItemForm, showJFamilyModal, jFamilyForm, showSmartImportModal,
           smartImportText, parsedImportPreview, showRateModal, showLineShareModal, lineSharePreview,
           showStatsModal, showMapModal, showSettingsModal, confirmState,
@@ -2576,12 +3011,14 @@
           sortedTrips, availableCategories, availableYears, filteredTrips, groupedTimelineTrips,
           carouselTrips, sortedPlans, currentPlanDay, filteredJDayItems,
           jTotalExpenseTwd, jCardExpenseTwd, jCashExpenseTwd, checklistProgress,
-          requestConfirm, runConfirmAction, applyTheme, setFontMode,
+          requestConfirm, runConfirmAction, applyTheme, setFontMode, getTripDaysLabel,
           getTripPhotoSrc, handleTripPhotoError, firstAlbumLink,
+          parseAlbumList, getAlbumIcon, addAlbumToEditingTrip, removeAlbumFromEditingTrip,
+          createCloudAlbumForTrip, createCloudAlbumForPlan,
           getCategoryIcon, getCategoryColor, getCategoryHeroGradient,
           reloadFromCloud, saveCloudUrlAndReload, restoreDefaultCloudUrl, clearCacheAndReload,
           nextCarousel, prevCarousel, toggleCarouselPlay, scrollToTop,
-          openNewTripModal, openTripDetail, saveTripRecord, deleteTripRecord,
+          openNewTripModal, openTripDetail, startEditTrip, cancelEditToView, saveTripRecord, deleteTripRecord,
           createNewPlan, openPlanEditor, rebuildPlanDays, applyCategoryTemplates,
           savePlanRecord, deletePlanRecord, convertPlanToTrip,
           getJItemTypeLabel, getJItemIcon, getJItemAccentColor, getJItemTitlePlaceholder,

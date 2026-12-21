@@ -236,13 +236,18 @@
     <!-- ==================== 頂部精選相片大橫幅輪播 (Hero Carousel) ==================== -->
     <section class="relative w-full h-60 sm:h-72 md:h-80 overflow-hidden bg-slate-950 border-b border-theme">
       <div v-if="carouselTrips.length > 0" @click="openTripDetail(carouselTrips[carouselIdx])" class="relative w-full h-full cursor-pointer group">
-        <img
+        <div
           v-if="getTripPhotoSrc(carouselTrips[carouselIdx]) && !carouselTrips[carouselIdx]._imgErr"
-          :src="getTripPhotoSrc(carouselTrips[carouselIdx])"
-          referrerpolicy="no-referrer"
-          @error="handleTripPhotoError(carouselTrips[carouselIdx])"
-          class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-        />
+          class="w-full h-full transition-transform duration-700 group-hover:scale-105"
+        >
+          <img
+            :src="getTripPhotoSrc(carouselTrips[carouselIdx])"
+            :style="getTripPhotoStyle(carouselTrips[carouselIdx])"
+            referrerpolicy="no-referrer"
+            @error="handleTripPhotoError(carouselTrips[carouselIdx])"
+            class="w-full h-full object-cover"
+          />
+        </div>
         <div v-else class="w-full h-full flex items-center justify-center" :style="getCategoryHeroGradient(carouselTrips[carouselIdx].category)">
           <i class="fas text-7xl text-white/15" :class="getCategoryIcon(carouselTrips[carouselIdx].category)"></i>
         </div>
@@ -395,7 +400,7 @@
           class="bg-theme-card border border-theme rounded-3xl overflow-hidden shadow-md grid grid-cols-1 md:grid-cols-12 cursor-pointer hover:-translate-y-0.5 transition"
         >
           <div class="md:col-span-5 h-52 md:h-auto relative bg-slate-900 flex items-center justify-center overflow-hidden">
-            <img v-if="getTripPhotoSrc(trip) && !trip._imgErr" :src="getTripPhotoSrc(trip)" referrerpolicy="no-referrer" @error="handleTripPhotoError(trip)" class="w-full h-full object-cover" />
+            <img v-if="getTripPhotoSrc(trip) && !trip._imgErr" :src="getTripPhotoSrc(trip)" :style="getTripPhotoStyle(trip)" referrerpolicy="no-referrer" @error="handleTripPhotoError(trip)" class="w-full h-full object-cover" />
             <div v-else class="w-full h-full flex flex-col items-center justify-center gap-1.5 text-white/85" :style="getCategoryHeroGradient(trip.category)">
               <i class="fas text-4xl" :class="getCategoryIcon(trip.category)"></i>
               <span class="text-xs font-bold">{{ trip.category }}</span>
@@ -437,7 +442,7 @@
           :style="{ borderTopWidth: '3px', borderTopColor: getCategoryColor(trip.category) }"
         >
           <div class="relative h-48 bg-slate-900 flex items-center justify-center overflow-hidden">
-            <img v-if="getTripPhotoSrc(trip) && !trip._imgErr" :src="getTripPhotoSrc(trip)" referrerpolicy="no-referrer" @error="handleTripPhotoError(trip)" class="w-full h-full object-cover" />
+            <img v-if="getTripPhotoSrc(trip) && !trip._imgErr" :src="getTripPhotoSrc(trip)" :style="getTripPhotoStyle(trip)" referrerpolicy="no-referrer" @error="handleTripPhotoError(trip)" class="w-full h-full object-cover" />
             <div v-else class="w-full h-full flex flex-col items-center justify-center gap-1.5 text-white/85" :style="getCategoryHeroGradient(trip.category)">
               <i class="fas text-3xl" :class="getCategoryIcon(trip.category)"></i>
               <span class="text-[11px] font-bold">{{ trip.category }}</span>
@@ -485,7 +490,7 @@
               class="bg-theme-card border border-theme rounded-2xl p-3.5 sm:p-4 flex items-center gap-3.5 cursor-pointer hover:border-teal-400/60 transition shadow-sm"
             >
               <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden flex items-center justify-center shrink-0 bg-slate-900">
-                <img v-if="getTripPhotoSrc(trip) && !trip._imgErr" :src="getTripPhotoSrc(trip)" referrerpolicy="no-referrer" @error="handleTripPhotoError(trip)" class="w-full h-full object-cover" />
+                <img v-if="getTripPhotoSrc(trip) && !trip._imgErr" :src="getTripPhotoSrc(trip)" :style="getTripPhotoStyle(trip)" referrerpolicy="no-referrer" @error="handleTripPhotoError(trip)" class="w-full h-full object-cover" />
                 <div v-else class="w-full h-full flex items-center justify-center text-white/85" :style="getCategoryHeroGradient(trip.category)">
                   <i class="fas text-xl" :class="getCategoryIcon(trip.category)"></i>
                 </div>
@@ -514,7 +519,7 @@
         >
           <div class="flex items-center gap-3.5 min-w-0">
             <div class="w-12 h-12 rounded-xl overflow-hidden flex items-center justify-center shrink-0 bg-slate-900">
-              <img v-if="getTripPhotoSrc(trip) && !trip._imgErr" :src="getTripPhotoSrc(trip)" referrerpolicy="no-referrer" @error="handleTripPhotoError(trip)" class="w-full h-full object-cover" />
+              <img v-if="getTripPhotoSrc(trip) && !trip._imgErr" :src="getTripPhotoSrc(trip)" :style="getTripPhotoStyle(trip)" referrerpolicy="no-referrer" @error="handleTripPhotoError(trip)" class="w-full h-full object-cover" />
               <div v-else class="w-full h-full flex items-center justify-center text-white/85" :style="getCategoryHeroGradient(trip.category)">
                 <i class="fas text-base" :class="getCategoryIcon(trip.category)"></i>
               </div>
@@ -605,6 +610,7 @@
           <img
             v-if="getTripPhotoSrc(viewingTrip) && !viewingTrip._imgErr"
             :src="getTripPhotoSrc(viewingTrip)"
+            :style="getTripPhotoStyle(viewingTrip)"
             referrerpolicy="no-referrer"
             @error="handleTripPhotoError(viewingTrip)"
             class="w-full h-full object-cover"
@@ -951,104 +957,121 @@
             <!-- 已加入的相簿清單 -->
             <div v-if="parseAlbumList(editingTrip.albumUrl).length > 0" class="space-y-1.5">
               <div
-                v-for="(al, idx) in parseAlbumList(editingTrip.albumUrl)"
-                :key="idx"
-                class="px-3 py-2 rounded-xl bg-theme-card border border-theme flex items-center justify-between gap-2"
+              class="relative h-48 rounded-2xl overflow-hidden bg-slate-900 border border-theme flex items-center justify-center select-none"
+              :class="editingTrip.photo && getTripPhotoSrc(editingTrip) && !editingTrip._imgErr ? 'cursor-grab active:cursor-grabbing touch-none' : ''"
+              @pointerdown="startCoverDrag($event, editingTrip)"
+              @pointermove="moveCoverDrag"
+              @pointerup="endCoverDrag"
+              @pointercancel="endCoverDrag"
+            >
+              <img
+                v-if="editingTrip.photo && getTripPhotoSrc(editingTrip) && !editingTrip._imgErr"
+                :src="getTripPhotoSrc(editingTrip)"
+                :style="getTripPhotoStyle(editingTrip)"
+                referrerpolicy="no-referrer"
+                draggable="false"
+                @error="handleTripPhotoError(editingTrip)"
+                class="w-full h-full object-cover pointer-events-none"
+              />
+              <div v-else-if="editingTrip.photo" class="text-center px-4 text-xs text-amber-300 space-y-1">
+                <i class="fas fa-triangle-exclamation text-xl"></i>
+                <div class="font-bold">此照片連結目前無法載入</div>
+                <div class="text-[11px] text-slate-300">
+                  {{ /fbcdn\.net|scontent/i.test(editingTrip.photo) ? '偵測到 Facebook 暫時性圖檔連結已過期，建議直接點上方「上傳封面照片」或「從雲端相簿挑選」。' : '請確認圖片網址是否公開存取，或重新上傳封面照片。' }}
+                </div>
+              </div>
+              <button
+                v-else
+                type="button"
+                @click="triggerCoverFileUpload('editing')"
+                class="w-full h-full flex flex-col items-center justify-center gap-2 text-theme-muted hover:text-teal-400 transition"
               >
-                <div class="flex items-center gap-2 min-w-0">
-                  <i :class="getAlbumIcon(al.url)" class="shrink-0"></i>
-                  <div class="min-w-0">
-                    <div class="font-bold truncate">{{ al.label }}</div>
-                    <div class="text-[10px] font-mono-code text-theme-muted truncate">{{ al.url }}</div>
-                  </div>
-                </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <a :href="al.url" target="_blank" rel="noopener noreferrer" class="p-1.5 rounded-lg soft-surface text-teal-500" title="開啟相簿">
-                    <i class="fas fa-external-link-alt"></i>
-                  </a>
-                  <button type="button" @click="removeAlbumFromEditingTrip(idx)" class="p-1.5 rounded-lg bg-rose-500/15 text-rose-500" title="移除相簿">
-                    <i class="fas fa-trash"></i>
-                  </button>
-                </div>
+                <i class="fas fa-cloud-arrow-up text-3xl opacity-70"></i>
+                <span class="font-bold">尚未設定封面照片</span>
+                <span class="text-[11px] opacity-80">點擊上傳照片，或從已建立的雲端相簿挑選</span>
+              </button>
+
+              <!-- 可拖曳提示標籤 -->
+              <div
+                v-if="editingTrip.photo && getTripPhotoSrc(editingTrip) && !editingTrip._imgErr && !isUploadingCover"
+                class="absolute bottom-2 left-2 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur text-white/90 text-[10px] font-mono-code pointer-events-none"
+              >
+                <i class="fas fa-up-down-left-right mr-1 text-teal-300"></i>拖曳移動 · {{ Math.round(parsePhotoAdj(editingTrip.photo).s * 100) }}%
+              </div>
+
+              <!-- 上傳中遮罩 -->
+              <div v-if="isUploadingCover" class="absolute inset-0 bg-black/70 backdrop-blur-sm flex flex-col items-center justify-center gap-2 text-white">
+                <i class="fas fa-spinner fa-spin text-2xl text-teal-300"></i>
+                <span class="text-xs font-bold">正在壓縮並上傳至 Google 雲端...</span>
               </div>
             </div>
 
-            <!-- 快速新增單筆相簿 -->
-            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-              <input
-                v-model="newAlbumLabel"
-                placeholder="相簿名稱（選填，如：Google相簿）"
-                class="sm:col-span-4 input-surface rounded-xl px-2.5 py-2"
-              />
-              <input
-                v-model="newAlbumUrl"
-                @keyup.enter="addAlbumToEditingTrip"
-                placeholder="貼上相簿網址 https://..."
-                class="sm:col-span-6 input-surface rounded-xl px-2.5 py-2 font-mono-code"
-              />
-              <button
-                type="button"
-                @click="addAlbumToEditingTrip"
-                class="sm:col-span-2 btn-primary-glow rounded-xl py-2 font-bold"
-              >
-                + 新增相簿
-              </button>
+            <!-- 封面大小與上下左右微調控制列 -->
+            <div v-if="editingTrip.photo && getTripPhotoSrc(editingTrip) && !editingTrip._imgErr" class="p-3 rounded-xl bg-theme-card border border-theme space-y-2.5">
+              <div class="flex items-center gap-2">
+                <span class="text-theme-muted font-bold shrink-0 w-10">大小</span>
+                <button type="button" @click="nudgeCoverAdj(editingTrip, 0, 0, -0.1)" class="w-7 h-7 rounded-lg soft-surface border border-theme flex items-center justify-center font-bold hover:opacity-80" title="縮小">
+                  <i class="fas fa-minus text-[10px]"></i>
+                </button>
+                <input
+                  type="range"
+                  min="0.5"
+                  max="3"
+                  step="0.05"
+                  :value="parsePhotoAdj(editingTrip.photo).s"
+                  @input="applyPhotoAdj(editingTrip, { s: Number($event.target.value) })"
+                  class="flex-1 accent-teal-400 cursor-pointer"
+                />
+                <button type="button" @click="nudgeCoverAdj(editingTrip, 0, 0, 0.1)" class="w-7 h-7 rounded-lg soft-surface border border-theme flex items-center justify-center font-bold hover:opacity-80" title="放大">
+                  <i class="fas fa-plus text-[10px]"></i>
+                </button>
+                <span class="font-mono-code font-bold text-[11px] w-11 text-right shrink-0">{{ Math.round(parsePhotoAdj(editingTrip.photo).s * 100) }}%</span>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-theme-muted font-bold mr-1">位置</span>
+                  <button type="button" @click="nudgeCoverAdj(editingTrip, -5, 0)" class="px-2.5 py-1.5 rounded-lg soft-surface border border-theme font-bold hover:opacity-80" title="往左移">
+                    <i class="fas fa-arrow-left"></i>
+                  </button>
+                  <button type="button" @click="nudgeCoverAdj(editingTrip, 0, -5)" class="px-2.5 py-1.5 rounded-lg soft-surface border border-theme font-bold hover:opacity-80" title="往上移">
+                    <i class="fas fa-arrow-up"></i>
+                  </button>
+                  <button type="button" @click="nudgeCoverAdj(editingTrip, 0, 5)" class="px-2.5 py-1.5 rounded-lg soft-surface border border-theme font-bold hover:opacity-80" title="往下移">
+                    <i class="fas fa-arrow-down"></i>
+                  </button>
+                  <button type="button" @click="nudgeCoverAdj(editingTrip, 5, 0)" class="px-2.5 py-1.5 rounded-lg soft-surface border border-theme font-bold hover:opacity-80" title="往右移">
+                    <i class="fas fa-arrow-right"></i>
+                  </button>
+                </div>
+                <button type="button" @click="resetCoverAdj(editingTrip)" class="px-2.5 py-1.5 rounded-lg soft-surface border border-theme text-theme-muted font-bold hover:opacity-80">
+                  <i class="fas fa-rotate-left mr-1"></i>重設位置
+                </button>
+              </div>
             </div>
 
-            <!-- 進階原始多行編輯 -->
-            <textarea
-              v-if="showRawAlbumInput"
-              v-model="editingTrip.albumUrl"
-              rows="3"
-              placeholder="每行一筆，支援「相簿名稱 | 網址」或直接貼上網址..."
-              class="w-full input-surface rounded-xl px-3 py-2 font-mono-code"
-            ></textarea>
+            <div>
+              <label class="block text-theme-muted mb-1">封面照片網址（亦可手動貼上 Google Drive 連結或圖片網址）</label>
+              <input v-model="editingTrip.photo" @input="editingTrip._imgErr = false; editingTrip._imgTryIdx = 0" placeholder="支援 Google Drive 共享連結或一般圖片網址" class="w-full input-surface rounded-xl px-3 py-2 font-mono-code" />
+            </div>
           </div>
-
-          <div>
-            <label class="block text-theme-muted mb-1">旅程故事與回憶筆記</label>
-            <textarea v-model="editingTrip.desc" rows="4" placeholder="寫下這趟旅程最難忘的風景、美食或小插曲..." class="w-full input-surface rounded-xl px-3 py-2 leading-relaxed"></textarea>
-          </div>
-        </div>
-
-        <div class="px-5 py-3.5 border-t border-theme flex items-center justify-between gap-2">
-          <button v-if="!editingTrip.isNew" type="button" @click="requestConfirm('確定要刪除這篇旅程回憶嗎？', () => deleteTripRecord(editingTrip.id))" class="px-4 py-2 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-500 font-bold text-xs">
-            刪除回憶
-          </button>
-          <div v-else></div>
-          <div class="flex items-center gap-2">
-            <button v-if="!editingTrip.isNew" type="button" @click="cancelEditToView" class="px-4 py-2 rounded-xl soft-surface border border-theme font-bold text-xs">
-              返回詳情
-            </button>
-            <button type="button" @click="saveTripRecord" class="px-6 py-2.5 rounded-xl btn-primary-glow font-bold text-xs flex items-center gap-1.5">
-              <i class="fas fa-save"></i><span>儲存回憶</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ========================================================================
-         彈窗 A-2：快速編輯相簿封面（從詳情頁直接更換並同步雲端）
-         ======================================================================== -->
-    <div v-if="coverEditor" @click.self="coverEditor = null" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[60] flex items-center justify-center p-3 sm:p-5">
-      <div class="bg-theme-card rounded-3xl w-full max-w-lg max-h-[90vh] flex flex-col border border-theme shadow-2xl overflow-hidden">
-        <div class="px-5 py-4 border-b border-theme flex items-center justify-between">
-          <h3 class="text-base font-bold flex items-center gap-2">
-            <i class="fas fa-image text-teal-400"></i>
-            <span>編輯相簿封面</span>
-          </h3>
-          <button type="button" @click="coverEditor = null" class="p-2 rounded-full soft-surface"><i class="fas fa-times"></i></button>
-        </div>
-
         <div class="p-5 overflow-y-auto space-y-4 text-xs">
-          <div class="relative h-52 rounded-2xl overflow-hidden bg-slate-900 border border-theme flex items-center justify-center">
+          <div
+            class="relative h-52 rounded-2xl overflow-hidden bg-slate-900 border border-theme flex items-center justify-center select-none"
+            :class="coverEditor.photo && getTripPhotoSrc(coverEditor) && !coverEditor._imgErr ? 'cursor-grab active:cursor-grabbing touch-none' : ''"
+            @pointerdown="startCoverDrag($event, coverEditor)"
+            @pointermove="moveCoverDrag"
+            @pointerup="endCoverDrag"
+            @pointercancel="endCoverDrag"
+          >
             <img
               v-if="coverEditor.photo && getTripPhotoSrc(coverEditor) && !coverEditor._imgErr"
               :src="getTripPhotoSrc(coverEditor)"
+              :style="getTripPhotoStyle(coverEditor)"
               referrerpolicy="no-referrer"
+              draggable="false"
               @error="handleTripPhotoError(coverEditor)"
-              class="w-full h-full object-cover"
+              class="w-full h-full object-cover pointer-events-none"
             />
             <div v-else-if="coverEditor.photo" class="text-center px-4 text-xs text-amber-300 space-y-1">
               <i class="fas fa-triangle-exclamation text-xl"></i>
@@ -1060,9 +1083,61 @@
               <span class="text-xs font-bold">目前使用分類預設封面</span>
             </div>
 
+            <!-- 可拖曳提示標籤 -->
+            <div
+              v-if="coverEditor.photo && getTripPhotoSrc(coverEditor) && !coverEditor._imgErr && !isUploadingCover"
+              class="absolute bottom-2 left-2 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur text-white/90 text-[10px] font-mono-code pointer-events-none"
+            >
+              <i class="fas fa-up-down-left-right mr-1 text-teal-300"></i>按住圖片可拖曳移動 · {{ Math.round(parsePhotoAdj(coverEditor.photo).s * 100) }}%
+            </div>
+
             <div v-if="isUploadingCover" class="absolute inset-0 bg-black/70 backdrop-blur-sm flex flex-col items-center justify-center gap-2 text-white">
               <i class="fas fa-spinner fa-spin text-2xl text-teal-300"></i>
               <span class="text-xs font-bold">正在上傳封面至雲端硬碟...</span>
+            </div>
+          </div>
+
+          <!-- 快速封面大小與上下左右微調控制列 -->
+          <div v-if="coverEditor.photo && getTripPhotoSrc(coverEditor) && !coverEditor._imgErr" class="p-3 rounded-2xl soft-surface border border-theme space-y-2.5">
+            <div class="flex items-center gap-2">
+              <span class="text-theme-muted font-bold shrink-0 w-10">大小</span>
+              <button type="button" @click="nudgeCoverAdj(coverEditor, 0, 0, -0.1)" class="w-7 h-7 rounded-lg bg-theme-card border border-theme flex items-center justify-center font-bold hover:opacity-80" title="縮小">
+                <i class="fas fa-minus text-[10px]"></i>
+              </button>
+              <input
+                type="range"
+                min="0.5"
+                max="3"
+                step="0.05"
+                :value="parsePhotoAdj(coverEditor.photo).s"
+                @input="applyPhotoAdj(coverEditor, { s: Number($event.target.value) })"
+                class="flex-1 accent-teal-400 cursor-pointer"
+              />
+              <button type="button" @click="nudgeCoverAdj(coverEditor, 0, 0, 0.1)" class="w-7 h-7 rounded-lg bg-theme-card border border-theme flex items-center justify-center font-bold hover:opacity-80" title="放大">
+                <i class="fas fa-plus text-[10px]"></i>
+              </button>
+              <span class="font-mono-code font-bold text-[11px] w-11 text-right shrink-0">{{ Math.round(parsePhotoAdj(coverEditor.photo).s * 100) }}%</span>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <span class="text-theme-muted font-bold mr-1">位置</span>
+                <button type="button" @click="nudgeCoverAdj(coverEditor, -5, 0)" class="px-2.5 py-1.5 rounded-lg bg-theme-card border border-theme font-bold hover:opacity-80" title="往左移">
+                  <i class="fas fa-arrow-left"></i>
+                </button>
+                <button type="button" @click="nudgeCoverAdj(coverEditor, 0, -5)" class="px-2.5 py-1.5 rounded-lg bg-theme-card border border-theme font-bold hover:opacity-80" title="往上移">
+                  <i class="fas fa-arrow-up"></i>
+                </button>
+                <button type="button" @click="nudgeCoverAdj(coverEditor, 0, 5)" class="px-2.5 py-1.5 rounded-lg bg-theme-card border border-theme font-bold hover:opacity-80" title="往下移">
+                  <i class="fas fa-arrow-down"></i>
+                </button>
+                <button type="button" @click="nudgeCoverAdj(coverEditor, 5, 0)" class="px-2.5 py-1.5 rounded-lg bg-theme-card border border-theme font-bold hover:opacity-80" title="往右移">
+                  <i class="fas fa-arrow-right"></i>
+                </button>
+              </div>
+              <button type="button" @click="resetCoverAdj(coverEditor)" class="px-2.5 py-1.5 rounded-lg bg-theme-card border border-theme text-theme-muted font-bold hover:opacity-80">
+                <i class="fas fa-rotate-left mr-1"></i>重設位置
+              </button>
             </div>
           </div>
 
@@ -1427,8 +1502,103 @@
         };
 
         // ==================== 圖片與相簿網址解析工具 ====================
+        // 剝離附加在封面網址尾端的縮放與位置參數 (#adj=x,y,scale)
+        const stripPhotoAdj = (rawUrl) => String(rawUrl || '').replace(/#adj=[^#\s]+$/i, '').trim();
+
+        // 解析封面網址尾端的縮放與位置參數
+        const parsePhotoAdj = (rawUrl) => {
+          const m = String(rawUrl || '').match(/#adj=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?),(\d+(?:\.\d+)?)/i);
+          if (!m) return { x: 0, y: 0, s: 1 };
+          return {
+            x: Math.max(-100, Math.min(100, Number(m[1]) || 0)),
+            y: Math.max(-100, Math.min(100, Number(m[2]) || 0)),
+            s: Math.max(0.5, Math.min(3, Number(m[3]) || 1))
+          };
+        };
+
+        // 更新目標旅程封面的大小與上下左右偏移並寫回網址 hash（免改試算表欄位即可雲端同步）
+        const applyPhotoAdj = (targetObj, patch = {}) => {
+          if (!targetObj || !targetObj.photo) return;
+          const base = stripPhotoAdj(targetObj.photo);
+          if (!base) return;
+          const cur = parsePhotoAdj(targetObj.photo);
+          const x = Math.round(Math.max(-100, Math.min(100, patch.x !== undefined ? patch.x : cur.x)));
+          const y = Math.round(Math.max(-100, Math.min(100, patch.y !== undefined ? patch.y : cur.y)));
+          const s = Math.round(Math.max(0.5, Math.min(3, patch.s !== undefined ? patch.s : cur.s)) * 100) / 100;
+          targetObj.photo = (x === 0 && y === 0 && s === 1) ? base : `${base}#adj=${x},${y},${s}`;
+        };
+
+        // 依按鈕增量調整封面位置（上下左右）與大小（放大縮小）
+        const nudgeCoverAdj = (targetObj, dx = 0, dy = 0, ds = 0) => {
+          if (!targetObj || !targetObj.photo) return;
+          const cur = parsePhotoAdj(targetObj.photo);
+          applyPhotoAdj(targetObj, {
+            x: cur.x + dx,
+            y: cur.y + dy,
+            s: cur.s + ds
+          });
+        };
+
+        // 重設封面位置與縮放回預設置中 100%
+        const resetCoverAdj = (targetObj) => {
+          applyPhotoAdj(targetObj, { x: 0, y: 0, s: 1 });
+        };
+
+        // 產生封面圖片的 CSS transform 樣式，讓所有視圖一致套用調整結果
+        const getTripPhotoStyle = (trip) => {
+          if (!trip || !trip.photo) return {};
+          const { x, y, s } = parsePhotoAdj(trip.photo);
+          if (x === 0 && y === 0 && s === 1) return {};
+          return {
+            transform: `translate(${x}%, ${y}%) scale(${s})`,
+            transformOrigin: 'center center'
+          };
+        };
+
+        // 封面圖片指標拖曳狀態與事件處理（同時支援手機觸控與電腦滑鼠）
+        const coverDragState = ref({ active: false, target: null, startX: 0, startY: 0, origX: 0, origY: 0, width: 1, height: 1 });
+
+        const startCoverDrag = (event, targetObj) => {
+          if (!targetObj || !targetObj.photo || targetObj._imgErr || isUploadingCover.value) return;
+          const rect = event.currentTarget.getBoundingClientRect();
+          const cur = parsePhotoAdj(targetObj.photo);
+          coverDragState.value = {
+            active: true,
+            target: targetObj,
+            startX: event.clientX,
+            startY: event.clientY,
+            origX: cur.x,
+            origY: cur.y,
+            width: Math.max(1, rect.width),
+            height: Math.max(1, rect.height)
+          };
+          if (event.currentTarget.setPointerCapture) {
+            try { event.currentTarget.setPointerCapture(event.pointerId); } catch (e) {}
+          }
+        };
+
+        const moveCoverDrag = (event) => {
+          const st = coverDragState.value;
+          if (!st.active || !st.target) return;
+          const dxPct = ((event.clientX - st.startX) / st.width) * 100;
+          const dyPct = ((event.clientY - st.startY) / st.height) * 100;
+          applyPhotoAdj(st.target, {
+            x: st.origX + dxPct,
+            y: st.origY + dyPct
+          });
+        };
+
+        const endCoverDrag = (event) => {
+          if (!coverDragState.value.active) return;
+          coverDragState.value.active = false;
+          coverDragState.value.target = null;
+          if (event?.currentTarget?.releasePointerCapture) {
+            try { event.currentTarget.releasePointerCapture(event.pointerId); } catch (e) {}
+          }
+        };
+
         const getPhotoCandidates = (rawUrl) => {
-          const str = String(rawUrl || '').trim();
+          const str = stripPhotoAdj(rawUrl);
           if (!str) return [];
           let urls = [];
           if (str.startsWith('[')) {
@@ -1772,7 +1942,7 @@
             targetObj.photo = res.url;
             targetObj._imgErr = false;
             targetObj._imgTryIdx = 0;
-            showToast('封面照片已上傳至 Google 雲端！');
+            showToast('封面已上傳！可拖曳圖片或按下方按鈕調整大小與上下左右');
           } catch (err) {
             showToast('封面照片上傳失敗：' + (err.message || '請確認 GAS 後端已更新部署'));
           } finally {
@@ -1812,7 +1982,7 @@
             targetObj.photo = photoItem.fullUrl;
             targetObj._imgErr = false;
             targetObj._imgTryIdx = 0;
-            showToast('已套用選取的照片作為封面！');
+            showToast('已套用照片！可拖曳圖片或按下方按鈕調整大小與上下左右');
           }
           albumPicker.value.show = false;
         };
@@ -2580,7 +2750,9 @@
           carouselTrips, sortedPlans, currentPlanDay, filteredJDayItems,
           jTotalExpenseTwd, jCardExpenseTwd, jCashExpenseTwd, checklistProgress,
           requestConfirm, runConfirmAction, applyTheme, setFontMode, setViewMode, getTripDaysLabel,
-          getTripPhotoSrc, handleTripPhotoError, firstAlbumLink,
+          getTripPhotoSrc, getTripPhotoStyle, handleTripPhotoError, firstAlbumLink,
+          parsePhotoAdj, applyPhotoAdj, nudgeCoverAdj, resetCoverAdj,
+          startCoverDrag, moveCoverDrag, endCoverDrag,
           parseAlbumList, getCloudDriveAlbumUrl, getAlbumIcon, addAlbumToEditingTrip, removeAlbumFromEditingTrip,
           createCloudAlbumForTrip, createCloudAlbumForPlan,
           openCoverEditor, clearCoverPhoto, triggerCoverFileUpload, handleCoverFileSelected,

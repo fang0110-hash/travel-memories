@@ -1612,11 +1612,46 @@
       setup() {
         const uid = () => 'id_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
 
+        // 安全的本機儲存工具（防止手機 5MB 上限或無痕模式中斷程式）
+        const safeGetStorage = (key, fallback = '') => {
+          try {
+            const val = localStorage.getItem(key);
+            return val !== null ? val : fallback;
+          } catch (e) {
+            return fallback;
+          }
+        };
+
+        const safeSetStorage = (key, value) => {
+          try {
+            localStorage.setItem(key, value);
+          } catch (e) {
+            console.warn('無法寫入本機設定：', key, e.message);
+          }
+        };
+
+        // 安全快取 JSON（自動剔除肥大 Base64 圖片，防止手機 QuotaExceededError 導致變成本機模式）
+        const safeSaveCache = (key, data) => {
+          try {
+            let toStore = data;
+            if (key === 'tabi_trips_cache' && Array.isArray(data)) {
+              toStore = data.map(t => ({
+                ...t,
+                photo: /^data:image\//i.test(String(t.photo || '')) ? '' : t.photo
+              }));
+            }
+            localStorage.removeItem(key);
+            localStorage.setItem(key, JSON.stringify(toStore));
+          } catch (e) {
+            console.warn('本機快取略過（空間不足）：', key, e.message);
+          }
+        };
+
         // 基礎 UI 狀態
         const initialLoading = ref(true);
         const isSyncing = ref(false);
         const cloudConnected = ref(false);
-        const cloudApiUrl = ref(localStorage.getItem('tabi_cloud_api_url') || DEFAULT_CLOUD_API_URL);
+        const cloudApiUrl = ref(safeGetStorage('tabi_cloud_api_url', '') || DEFAULT_CLOUD_API_URL);
         const iconSrc = ref('./icon.png?v=' + Date.now());
         const iconLoadError = ref(false);
         const fabOpen = ref(false);
@@ -1629,8 +1664,8 @@
         const searchQuery = ref('');
         const selectedCategory = ref('全部');
         const selectedYear = ref('全部');
-        const viewMode = ref(localStorage.getItem('tabi_view_mode') || 'card');
-        const fontMode = ref(localStorage.getItem('tabi_font_mode') || 'serif');
+        const viewMode = ref(safeGetStorage('tabi_view_mode', '') || 'card');
+        const fontMode = ref(safeGetStorage('tabi_font_mode', '') || 'serif');
         const carouselIdx = ref(0);
         const carouselPlaying = ref(true);
         let carouselTimer = null;
@@ -1663,7 +1698,9 @@
         const newExpMethod = ref('card');
         const newPlanTip = ref('');
 
-        const exchangeRates = ref(JSON.parse(localStorage.getItem('tabi_rates') || 'null') || {
+        let initRates = null;
+        try { initRates = JSON.parse(safeGetStorage('tabi_rates', 'null')); } catch (e) {}
+        const exchangeRates = ref(initRates || {
           TWD: 1, VND: 0.0013, JPY: 0.215, USD: 32.4, EUR: 35.2, CHF: 38.5, KRW: 0.024, THB: 0.95
         });
 
@@ -1674,12 +1711,12 @@
           { id: 'light-rose', name: '淺色清新 #2・薔薇靛青', isLight: true, swatches: ['#E3ACB3', '#DE9DA5', '#212B2C', '#4E6380', '#4F6665'] },
           { id: 'light-sand', name: '淺色清新 #3・暖沙青黛', isLight: true, swatches: ['#E5D6C5', '#DFCCB7', '#212B2C', '#778A96', '#355F63'] }
         ];
-        const currentThemeId = ref(localStorage.getItem('tabi_theme_id') || 'dark-default');
+        const currentThemeId = ref(safeGetStorage('tabi_theme_id', '') || 'dark-default');
 
         const showToast = (msg) => {
           toastMessage.value = msg;
           clearTimeout(window._tabiToast);
-          window._tabiToast = setTimeout(() => { toastMessage.value = ''; }, 2600);
+          window._tabiToast = setTimeout(() => { toastMessage.value = ''; }, 3200);
         };
 
         const requestConfirm = (message, onConfirm) => {
@@ -1693,7 +1730,7 @@
 
         const applyTheme = (themeId) => {
           currentThemeId.value = themeId;
-          localStorage.setItem('tabi_theme_id', themeId);
+          safeSetStorage('tabi_theme_id', themeId);
           const html = document.documentElement;
           html.classList.remove('light-mode', 'theme-light-oat', 'theme-light-rose', 'theme-light-sand');
           const found = themes.find(t => t.id === themeId);
@@ -1704,7 +1741,7 @@
 
         const setFontMode = (mode) => {
           fontMode.value = mode;
-          localStorage.setItem('tabi_font_mode', mode);
+          safeSetStorage('tabi_font_mode', mode);
           document.body.classList.toggle('font-serif-mode', mode === 'serif');
         };
 
@@ -1807,28 +1844,42 @@
           return { background: map[cat] || 'linear-gradient(135deg, #1a242b, #2c3e4a)' };
         };
 
-        // 雲端 API 統一呼叫（POST 優先 + GET 備援）
+        // 雲端 API 統一呼叫（讀取優先走 GET 避開手機大檔案 POST 轉址問題，寫入走 POST）
         const callCloudApi = async (action, payload = null) => {
           const url = (cloudApiUrl.value || DEFAULT_CLOUD_API_URL).trim();
           if (!url) throw new Error('未設定雲端網址');
-          try {
-            const res = await fetch(url, {
+
+          const isReadAction = action === 'getTripData' || action === 'getPlanData';
+          let res;
+
+          if (isReadAction) {
+            const sep = url.includes('?') ? '&' : '?';
+            res = await fetch(`${url}${sep}action=${encodeURIComponent(action)}&_t=${Date.now()}`, {
+              method: 'GET',
+              redirect: 'follow',
+              cache: 'no-store'
+            });
+          } else {
+            res = await fetch(url, {
               method: 'POST',
+              redirect: 'follow',
               headers: { 'Content-Type': 'text/plain;charset=utf-8' },
               body: JSON.stringify({ action, payload })
             });
-            const data = await res.json();
-            if (data && data.error) throw new Error(data.error);
-            return data;
-          } catch (postErr) {
-            if (action === 'getTripData' || action === 'getPlanData') {
-              const res = await fetch(`${url}?action=${encodeURIComponent(action)}`);
-              const data = await res.json();
-              if (data && data.error) throw new Error(data.error);
-              return data;
-            }
-            throw postErr;
           }
+
+          const rawText = await res.text();
+          let data;
+          try {
+            data = JSON.parse(rawText);
+          } catch (e) {
+            if (rawText.includes('accounts.google.com') || rawText.includes('<!DOCTYPE html>')) {
+              throw new Error('GAS 權限未設為「所有人」或網址失效');
+            }
+            throw new Error(`伺服器回傳非 JSON (HTTP ${res.status})`);
+          }
+          if (data && data.error) throw new Error(data.error);
+          return data;
         };
 
         const ensurePlanStructure = (p) => {
@@ -1859,30 +1910,46 @@
         const reloadFromCloud = async (showFeedback = false) => {
           isSyncing.value = true;
           try {
-            const [resTrips, resPlans] = await Promise.all([
-              callCloudApi('getTripData').catch(() => null),
-              callCloudApi('getPlanData').catch(() => null)
+            const [tripRes, planRes] = await Promise.allSettled([
+              callCloudApi('getTripData'),
+              callCloudApi('getPlanData')
             ]);
 
-            if (Array.isArray(resTrips) && resTrips.length > 0) {
-              trips.value = resTrips.map(t => ({
+            let syncedAny = false;
+            const errors = [];
+
+            if (tripRes.status === 'fulfilled' && Array.isArray(tripRes.value)) {
+              trips.value = tripRes.value.map(t => ({
                 ...t,
                 startDate: normalizeDate(t.startDate) || '2026-01-01',
                 endDate: normalizeDate(t.endDate) || normalizeDate(t.startDate) || '2026-01-01',
                 _imgErr: false,
                 _imgTryIdx: 0
               }));
-              localStorage.setItem('tabi_trips_cache', JSON.stringify(trips.value));
-              cloudConnected.value = true;
+              syncedAny = true;
+              safeSaveCache('tabi_trips_cache', trips.value);
+            } else if (tripRes.status === 'rejected') {
+              errors.push('旅程：' + (tripRes.reason?.message || '讀取失敗'));
             }
-            if (Array.isArray(resPlans)) {
-              plans.value = resPlans.map(ensurePlanStructure);
-              localStorage.setItem('tabi_plans_cache', JSON.stringify(plans.value));
-              cloudConnected.value = true;
+
+            if (planRes.status === 'fulfilled' && Array.isArray(planRes.value)) {
+              plans.value = planRes.value.map(ensurePlanStructure);
+              syncedAny = true;
+              safeSaveCache('tabi_plans_cache', plans.value);
+            } else if (planRes.status === 'rejected') {
+              errors.push('預約：' + (planRes.reason?.message || '讀取失敗'));
             }
-            if (showFeedback) showToast('已與 Google 試算表同步完成！');
+
+            cloudConnected.value = syncedAny;
+
+            if (syncedAny && showFeedback) {
+              showToast('已與 Google 試算表同步完成！');
+            } else if (!syncedAny) {
+              showToast('雲端連線失敗：' + (errors[0] || '請檢查網路或 GAS 網址'));
+            }
           } catch (err) {
-            if (showFeedback) showToast('同步失敗：' + err.message);
+            cloudConnected.value = false;
+            showToast('同步失敗：' + (err.message || String(err)));
           } finally {
             isSyncing.value = false;
             if (trips.value.length === 0) {
@@ -1892,20 +1959,23 @@
         };
 
         const saveCloudUrlAndReload = () => {
-          localStorage.setItem('tabi_cloud_api_url', cloudApiUrl.value.trim());
+          safeSetStorage('tabi_cloud_api_url', cloudApiUrl.value.trim());
           showSettingsModal.value = false;
           reloadFromCloud(true);
         };
 
         const restoreDefaultCloudUrl = () => {
           cloudApiUrl.value = DEFAULT_CLOUD_API_URL;
-          localStorage.setItem('tabi_cloud_api_url', DEFAULT_CLOUD_API_URL);
-          showToast('已恢復預設綁定網址');
+          safeSetStorage('tabi_cloud_api_url', DEFAULT_CLOUD_API_URL);
+          showSettingsModal.value = false;
+          reloadFromCloud(true);
         };
 
         const clearCacheAndReload = () => {
-          localStorage.removeItem('tabi_trips_cache');
-          localStorage.removeItem('tabi_plans_cache');
+          try {
+            localStorage.removeItem('tabi_trips_cache');
+            localStorage.removeItem('tabi_plans_cache');
+          } catch (e) {}
           trips.value = [];
           plans.value = [];
           showSettingsModal.value = false;
@@ -1964,10 +2034,11 @@
           const idx = trips.value.findIndex(x => x.id === rec.id);
           if (idx > -1) trips.value[idx] = { ...rec, _imgErr: false, _imgTryIdx: 0 };
           else trips.value.unshift({ ...rec, _imgErr: false, _imgTryIdx: 0 });
-          localStorage.setItem('tabi_trips_cache', JSON.stringify(trips.value));
+          safeSaveCache('tabi_trips_cache', trips.value);
           editingTrip.value = null;
           try {
             await callCloudApi('saveTripRecord', rec);
+            cloudConnected.value = true;
             showToast('回憶已儲存並同步至試算表！');
           } catch (e) {
             showToast('已儲存於本機（雲端同步失敗：' + e.message + '）');
@@ -1975,13 +2046,14 @@
         };
         const deleteTripRecord = async (id) => {
           trips.value = trips.value.filter(x => x.id !== id);
-          localStorage.setItem('tabi_trips_cache', JSON.stringify(trips.value));
+          safeSaveCache('tabi_trips_cache', trips.value);
           editingTrip.value = null;
           try {
             await callCloudApi('deleteTripRecord', id);
+            cloudConnected.value = true;
             showToast('已刪除該旅程回憶');
           } catch (e) {
-            showToast('已從本機刪除');
+            showToast('已從本機刪除（雲端失敗：' + e.message + '）');
           }
         };
 
@@ -2064,9 +2136,10 @@
           const idx = plans.value.findIndex(x => x.id === rec.id);
           if (idx > -1) plans.value[idx] = rec;
           else plans.value.unshift(rec);
-          localStorage.setItem('tabi_plans_cache', JSON.stringify(plans.value));
+          safeSaveCache('tabi_plans_cache', plans.value);
           try {
             await callCloudApi('savePlanRecord', rec);
+            cloudConnected.value = true;
             showToast('預約行程已儲存並同步至試算表！');
           } catch (e) {
             showToast('已先儲存於本機（雲端失敗：' + e.message + '）');
@@ -2075,13 +2148,14 @@
 
         const deletePlanRecord = async (id) => {
           plans.value = plans.value.filter(x => x.id !== id);
-          localStorage.setItem('tabi_plans_cache', JSON.stringify(plans.value));
+          safeSaveCache('tabi_plans_cache', plans.value);
           activePlan.value = null;
           try {
             await callCloudApi('deletePlanRecord', id);
+            cloudConnected.value = true;
             showToast('已刪除該預約行程');
           } catch (e) {
-            showToast('已從本機刪除');
+            showToast('已從本機刪除（雲端失敗：' + e.message + '）');
           }
         };
 
@@ -2249,7 +2323,7 @@
         };
         const deleteJExpense = (idx) => { activePlan.value.jExpenses.splice(idx, 1); };
         const saveExchangeRates = () => {
-          localStorage.setItem('tabi_rates', JSON.stringify(exchangeRates.value));
+          safeSetStorage('tabi_rates', JSON.stringify(exchangeRates.value));
           showRateModal.value = false;
           showToast('匯率已更新');
         };
@@ -2463,12 +2537,12 @@
           // 先載入本機快取讓畫面瞬間呈現（避免與手機 PWA 啟動畫面重複顯示雙重載入）
           let hasLocalCache = false;
           try {
-            const cTrips = JSON.parse(localStorage.getItem('tabi_trips_cache') || 'null');
+            const cTrips = JSON.parse(safeGetStorage('tabi_trips_cache', 'null'));
             if (Array.isArray(cTrips) && cTrips.length) {
               trips.value = cTrips.map(t => ({ ...t, _imgErr: false, _imgTryIdx: 0 }));
               hasLocalCache = true;
             }
-            const cPlans = JSON.parse(localStorage.getItem('tabi_plans_cache') || 'null');
+            const cPlans = JSON.parse(safeGetStorage('tabi_plans_cache', 'null'));
             if (Array.isArray(cPlans)) plans.value = cPlans.map(ensurePlanStructure);
           } catch (e) {}
 

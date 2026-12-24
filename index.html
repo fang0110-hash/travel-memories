@@ -233,6 +233,38 @@
       </div>
     </header>
 
+    <!-- ==================== 雲端授權異常提醒橫幅 ==================== -->
+    <div
+      v-if="authReminderBannerVisible"
+      class="bg-amber-500/15 border-b border-amber-500/40 px-4 py-2.5 text-xs"
+    >
+      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <i class="fas fa-shield-halved text-amber-500 shrink-0"></i>
+          <span class="font-bold truncate">
+            {{ authErrorMessage ? '雲端授權或部署異常：' + authErrorMessage : '提醒：尚未成功連線雲端，請確認 GAS 權限已授權並設為「所有人」。' }}
+          </span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            @click="showAuthReminderModal = true"
+            class="px-3 py-1 rounded-full bg-amber-400 text-slate-950 font-bold hover:brightness-105 transition"
+          >
+            查看授權步驟
+          </button>
+          <button
+            type="button"
+            @click="dismissAuthBanner"
+            class="w-7 h-7 rounded-full soft-surface border border-theme flex items-center justify-center hover:opacity-80"
+            title="暫時關閉"
+          >
+            <i class="fas fa-times text-[10px]"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- ==================== 頂部精選相片大橫幅輪播 (Hero Carousel) ==================== -->
     <section class="relative w-full h-60 sm:h-72 md:h-80 overflow-hidden bg-slate-950 border-b border-theme">
       <div v-if="carouselTrips.length > 0" @click="openTripDetail(carouselTrips[carouselIdx])" class="relative w-full h-full cursor-pointer group">
@@ -2079,7 +2111,7 @@
     </div>
 
     <!-- ========================================================================
-         彈窗 I：主題色票與雲端資料庫設定
+         彈窗 I：主題色票與雲端資料庫設定（含雲端授權檢查 & 出發提醒通知授權）
          ======================================================================== -->
     <div v-if="showSettingsModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-5">
       <div class="bg-theme-card rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto border border-theme shadow-2xl">
@@ -2089,6 +2121,7 @@
         </div>
 
         <div class="p-5 space-y-5 text-xs">
+          <!-- 主題色票切換 -->
           <div class="space-y-2.5">
             <div class="font-bold text-sm">介面色彩主題</div>
             <div class="space-y-2">
@@ -2112,6 +2145,7 @@
             </div>
           </div>
 
+          <!-- Google 試算表雲端 API 設定 -->
           <div class="space-y-2.5 pt-3 border-t border-theme">
             <div class="font-bold text-sm">Google 試算表雲端 API 設定</div>
             <input v-model="cloudApiUrl" placeholder="貼上 Apps Script /exec 網址" class="w-full input-surface rounded-xl px-3 py-2 font-mono-code text-[11px]" />
@@ -2122,6 +2156,76 @@
             <button type="button" @click="clearCacheAndReload" class="w-full py-2 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-600 font-bold">
               <i class="fas fa-broom mr-1"></i>清除舊快取並重新從 Google 試算表載入
             </button>
+          </div>
+
+          <!-- 雲端授權檢查與提醒 -->
+          <div class="space-y-2.5 pt-3 border-t border-theme">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-bold text-sm flex items-center gap-1.5">
+                <i class="fas fa-shield-halved text-amber-500"></i>
+                <span>雲端授權狀態與提醒</span>
+              </div>
+              <span
+                class="px-2.5 py-0.5 rounded-full text-[11px] font-bold"
+                :class="authErrorMessage ? 'bg-rose-500/15 text-rose-500' : (cloudConnected ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-600')"
+              >
+                {{ authStatusText }}
+              </span>
+            </div>
+            <div v-if="authErrorMessage" class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/35 text-[11px] leading-relaxed">
+              {{ authErrorMessage }}
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                :disabled="isTestingCloud"
+                @click="testCloudConnection(false)"
+                class="py-2 px-3 rounded-xl soft-surface border border-theme font-bold hover:opacity-90 disabled:opacity-50"
+              >
+                <i class="fas mr-1" :class="isTestingCloud ? 'fa-spinner fa-spin' : 'fa-plug-circle-check'"></i>
+                {{ isTestingCloud ? '測試中...' : '測試雲端授權' }}
+              </button>
+              <button
+                type="button"
+                @click="showAuthReminderModal = true"
+                class="py-2 px-3 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-600 font-bold hover:opacity-90"
+              >
+                <i class="fas fa-book-open mr-1"></i>授權教學步驟
+              </button>
+            </div>
+          </div>
+
+          <!-- 瀏覽器行程出發提醒通知授權 -->
+          <div class="space-y-2.5 pt-3 border-t border-theme">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-bold text-sm flex items-center gap-1.5">
+                <i class="fas fa-bell text-teal-400"></i>
+                <span>出發提醒通知授權</span>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold soft-surface border border-theme">
+                {{ notificationPermission === 'granted' ? '已允許' : (notificationPermission === 'denied' ? '已被封鎖' : (notificationPermission === 'unsupported' ? '不支援' : '尚未授權')) }}
+              </span>
+            </div>
+            <p class="text-[11px] text-theme-muted leading-relaxed">
+              授權後，當「預約行程」距離出發 0～7 天內時，打開網頁會自動發送系統提醒通知（iPhone Safari 建議先「加入主畫面」後啟用）。
+            </p>
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                @click="requestNotificationPermission"
+                class="py-2 px-3 rounded-xl btn-primary-glow font-bold"
+              >
+                <i class="fas fa-bell mr-1"></i>{{ notificationPermission === 'granted' ? '重新測試通知' : '開啟通知授權' }}
+              </button>
+              <button
+                type="button"
+                :disabled="notificationPermission !== 'granted'"
+                @click="sendTestNotification"
+                class="py-2 px-3 rounded-xl soft-surface border border-theme font-bold disabled:opacity-40"
+              >
+                發送測試提醒
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -2139,6 +2243,77 @@
         <div class="flex gap-2">
           <button type="button" @click="confirmState.show = false" class="flex-1 py-2 rounded-xl soft-surface border border-theme font-bold text-xs">取消</button>
           <button type="button" @click="runConfirmAction" class="flex-1 py-2 rounded-xl bg-rose-500 text-white font-bold text-xs">確定</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================================
+         彈窗 J：雲端授權與重新部署提醒彈窗
+         ======================================================================== -->
+    <div v-if="showAuthReminderModal" @click.self="closeAuthReminderModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-[85] flex items-center justify-center p-3 sm:p-5">
+      <div class="bg-theme-card rounded-3xl w-full max-w-lg max-h-[90vh] flex flex-col border border-theme shadow-2xl overflow-hidden text-xs">
+        <div class="px-5 py-4 border-b border-theme flex items-center justify-between gap-2">
+          <h3 class="text-base font-bold flex items-center gap-2">
+            <i class="fas fa-shield-halved text-amber-500"></i>
+            <span>Google 雲端授權與部署提醒</span>
+          </h3>
+          <button type="button" @click="closeAuthReminderModal" class="p-2 rounded-full soft-surface">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+
+        <div class="p-5 overflow-y-auto space-y-4">
+          <div v-if="authErrorMessage" class="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/35 text-rose-400 leading-relaxed">
+            <div class="font-bold mb-0.5"><i class="fas fa-triangle-exclamation mr-1"></i>偵測到連線／授權異常</div>
+            <div>{{ authErrorMessage }}</div>
+          </div>
+
+          <p class="text-theme-muted leading-relaxed">
+            當你首次建立專案、或在 Apps Script 新增了「建立雲端相簿 / 上傳封面」等用到 Google 雲端硬碟的功能時，必須重新部署並完成帳號授權，前端才能正常讀寫。
+          </p>
+
+          <ol class="space-y-2.5 list-none">
+            <li class="p-3 rounded-2xl soft-surface border border-theme flex gap-3">
+              <span class="w-6 h-6 rounded-full btn-primary-glow font-mono-code font-bold flex items-center justify-center shrink-0">1</span>
+              <div class="leading-relaxed">開啟你的 Google Apps Script 專案 → 點右上角 <b>「部署」→「管理部署作業」</b>。</div>
+            </li>
+            <li class="p-3 rounded-2xl soft-surface border border-theme flex gap-3">
+              <span class="w-6 h-6 rounded-full btn-primary-glow font-mono-code font-bold flex items-center justify-center shrink-0">2</span>
+              <div class="leading-relaxed">點右上角 <b>鉛筆圖示（編輯）</b> →「版本」下拉選擇 <b>「新版本」</b>（網址會維持不變）。</div>
+            </li>
+            <li class="p-3 rounded-2xl soft-surface border border-theme flex gap-3">
+              <span class="w-6 h-6 rounded-full btn-primary-glow font-mono-code font-bold flex items-center justify-center shrink-0">3</span>
+              <div class="leading-relaxed">確認 <b>「執行身分：我」</b>，並將 <b>「誰可以存取」</b> 設為 <b>「所有人」</b>。</div>
+            </li>
+            <li class="p-3 rounded-2xl soft-surface border border-theme flex gap-3">
+              <span class="w-6 h-6 rounded-full btn-primary-glow font-mono-code font-bold flex items-center justify-center shrink-0">4</span>
+              <div class="leading-relaxed">按 <b>「部署」</b> → 若跳出權限視窗點 <b>「授予存取權」</b> → 選你的帳號 → <b>「進階」→「前往…（不安全）」→「允許」</b>。</div>
+            </li>
+          </ol>
+
+          <label class="flex items-center gap-2 cursor-pointer text-theme-muted pt-1">
+            <input type="checkbox" v-model="hideAuthModalToday" @change="toggleHideAuthToday" class="w-4 h-4 accent-teal-500 rounded" />
+            <span>今日不再自動彈出此提醒（仍可從右上角設定開啟）</span>
+          </label>
+        </div>
+
+        <div class="px-5 py-3.5 border-t border-theme flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <button type="button" @click="copyText(cloudApiUrl)" class="px-3 py-2 rounded-xl soft-surface border border-theme font-bold">
+              <i class="far fa-copy mr-1"></i>複製 API 網址
+            </button>
+            <button type="button" @click="showAuthReminderModal = false; showSettingsModal = true" class="px-3 py-2 rounded-xl soft-surface border border-theme font-bold">
+              更換網址
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" :disabled="isTestingCloud" @click="testCloudConnection(true)" class="px-4 py-2 rounded-xl btn-primary-glow font-bold disabled:opacity-50">
+              <i class="fas mr-1" :class="isTestingCloud ? 'fa-spinner fa-spin' : 'fa-rotate'"></i>重新測試連線
+            </button>
+            <button type="button" @click="closeAuthReminderModal" class="px-3 py-2 rounded-xl soft-surface border border-theme font-bold">
+              關閉
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -2294,6 +2469,134 @@
         const showMapModal = ref(false);
         const showSettingsModal = ref(false);
         const confirmState = ref({ show: false, message: '', onConfirm: null });
+
+        // ==================== 雲端授權提醒 & 瀏覽器出發通知授權 ====================
+        const getTodayKey = () => {
+          const d = new Date();
+          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        };
+
+        const showAuthReminderModal = ref(false);
+        const authErrorMessage = ref('');
+        const authBannerDismissed = ref(false);
+        const hideAuthModalToday = ref(safeGetStorage('tabi_auth_reminder_hide_date', '') === getTodayKey());
+        const isTestingCloud = ref(false);
+
+        const ACTION_LABEL_MAP = {
+          getTripData: '讀取旅程資料',
+          getPlanData: '讀取預約行程',
+          saveTripRecord: '儲存旅程回憶',
+          deleteTripRecord: '刪除旅程回憶',
+          savePlanRecord: '儲存預約行程',
+          deletePlanRecord: '刪除預約行程',
+          createCloudAlbum: '一鍵建立雲端相簿',
+          uploadCoverPhoto: '上傳封面照片',
+          listAlbumPhotos: '讀取雲端相簿照片'
+        };
+
+        const authReminderBannerVisible = computed(() =>
+          !authBannerDismissed.value && (!!authErrorMessage.value || (!initialLoading.value && !cloudConnected.value))
+        );
+
+        const authStatusText = computed(() =>
+          authErrorMessage.value ? '授權或部署異常' : (cloudConnected.value ? '連線與授權正常' : '尚未連線 / 待檢查')
+        );
+
+        // 偵測錯誤訊息是否屬於 GAS 授權、存取權限或未重新部署
+        const isAuthRelatedError = (msg) =>
+          /權限|所有人|授權|accounts\.google|<!DOCTYPE|非 JSON|authorization|permission|access denied|cors|failed to fetch|load failed|networkerror|createCloudAlbum|uploadCoverPhoto|listAlbumPhotos|部署|unknown action|invalid action/i.test(String(msg || ''));
+
+        const handlePotentialAuthError = (action, rawMsg, forceOpenModal = false) => {
+          const label = ACTION_LABEL_MAP[action] || action;
+          const msg = String(rawMsg || '未知錯誤');
+          if (forceOpenModal || isAuthRelatedError(msg)) {
+            authErrorMessage.value = `${label}失敗（${msg}）`;
+            authBannerDismissed.value = false;
+            const isInteractive = ['createCloudAlbum', 'uploadCoverPhoto', 'listAlbumPhotos'].includes(action);
+            if (forceOpenModal || isInteractive || !hideAuthModalToday.value) {
+              showAuthReminderModal.value = true;
+            }
+          }
+        };
+
+        const clearAuthErrorState = () => {
+          authErrorMessage.value = '';
+          authBannerDismissed.value = false;
+        };
+
+        const dismissAuthBanner = () => {
+          authBannerDismissed.value = true;
+        };
+
+        const toggleHideAuthToday = () => {
+          safeSetStorage('tabi_auth_reminder_hide_date', hideAuthModalToday.value ? getTodayKey() : '');
+        };
+
+        const closeAuthReminderModal = () => {
+          toggleHideAuthToday();
+          showAuthReminderModal.value = false;
+        };
+
+        // 瀏覽器系統通知授權（Notification API）
+        const notificationSupported = typeof window !== 'undefined' && 'Notification' in window;
+        const notificationPermission = ref(notificationSupported ? Notification.permission : 'unsupported');
+
+        const sendTestNotification = () => {
+          if (!notificationSupported || Notification.permission !== 'granted') {
+            return showToast('請先點擊「開啟通知授權」');
+          }
+          try {
+            new Notification('旅の時光・提醒通知已啟用', {
+              body: '當預約行程距離出發 0～7 天內時，系統會提醒你檢查行前準備！',
+              icon: './icon.png'
+            });
+          } catch (e) {
+            showToast('目前裝置需透過 HTTPS 網址或加入主畫面才能顯示系統通知');
+          }
+        };
+
+        const requestNotificationPermission = async () => {
+          if (!notificationSupported) return showToast('此瀏覽器不支援系統通知功能');
+          try {
+            const result = await Notification.requestPermission();
+            notificationPermission.value = result;
+            if (result === 'granted') {
+              showToast('已開啟出發提醒通知授權！');
+              sendTestNotification();
+            } else if (result === 'denied') {
+              showToast('通知權限已被封鎖，請到瀏覽器網站設定中重新允許');
+            } else {
+              showToast('尚未授與通知權限');
+            }
+          } catch (e) {
+            showToast('無法請求通知授權：' + (e.message || '請檢查瀏覽器設定'));
+          }
+        };
+
+        // 每日最多提醒一次：檢查是否有 0～7 天內即將出發的預約行程
+        const checkUpcomingTripNotifications = () => {
+          if (!notificationSupported || Notification.permission !== 'granted') return;
+          const todayKey = getTodayKey();
+          if (safeGetStorage('tabi_notified_date', '') === todayKey) return;
+          const now = new Date(todayKey + 'T00:00:00');
+          const upcoming = plans.value.filter(p => {
+            if (!p.startDate || p.status === '已完成') return false;
+            const start = new Date(p.startDate + 'T00:00:00');
+            if (isNaN(start.getTime())) return false;
+            const diffDays = Math.round((start - now) / 86400000);
+            return diffDays >= 0 && diffDays <= 7;
+          });
+          if (!upcoming.length) return;
+          safeSetStorage('tabi_notified_date', todayKey);
+          const first = upcoming[0];
+          const diffDays = Math.max(0, Math.round((new Date(first.startDate + 'T00:00:00') - now) / 86400000));
+          try {
+            new Notification(`旅の時光・距離出發還有 ${diffDays} 天`, {
+              body: `「${first.name}」將於 ${first.startDate} 出發，記得檢查護照與行前清單！`,
+              icon: './icon.png'
+            });
+          } catch (e) {}
+        };
 
         // ==================== 旅費 / TIP 輸入欄位 ====================
         const newExpTitle = ref('');
@@ -2654,7 +2957,7 @@
           return { background: map[cat] || 'linear-gradient(135deg, #1a242b, #2c3e4a)' };
         };
 
-        // ==================== 雲端 API 統一呼叫（讀取走 GET 防快取，寫入走 POST） ====================
+        // ==================== 雲端 API 統一呼叫（讀取走 GET 防快取，寫入走 POST，附授權攔截） ====================
         const callCloudApi = async (action, payload = null) => {
           const url = (cloudApiUrl.value || DEFAULT_CLOUD_API_URL).trim();
           if (!url) throw new Error('未設定雲端網址');
@@ -2662,20 +2965,32 @@
           const isReadAction = action === 'getTripData' || action === 'getPlanData';
           let res;
 
-          if (isReadAction) {
-            const sep = url.includes('?') ? '&' : '?';
-            res = await fetch(`${url}${sep}action=${encodeURIComponent(action)}&_t=${Date.now()}`, {
-              method: 'GET',
-              redirect: 'follow',
-              cache: 'no-store'
-            });
-          } else {
-            res = await fetch(url, {
-              method: 'POST',
-              redirect: 'follow',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({ action, payload })
-            });
+          try {
+            if (isReadAction) {
+              const sep = url.includes('?') ? '&' : '?';
+              res = await fetch(`${url}${sep}action=${encodeURIComponent(action)}&_t=${Date.now()}`, {
+                method: 'GET',
+                redirect: 'follow',
+                cache: 'no-store'
+              });
+            } else {
+              res = await fetch(url, {
+                method: 'POST',
+                redirect: 'follow',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ action, payload })
+              });
+            }
+          } catch (netErr) {
+            const msg = '無法連線或 CORS 被阻擋（常見原因：GAS 未設為「所有人」或尚未完成授權）';
+            handlePotentialAuthError(action, msg);
+            throw new Error(msg);
+          }
+
+          if (!res.ok && res.status >= 400) {
+            const err = new Error(`HTTP ${res.status} 權限或網址錯誤`);
+            handlePotentialAuthError(action, err.message);
+            throw err;
           }
 
           const rawText = await res.text();
@@ -2684,12 +2999,41 @@
             data = JSON.parse(rawText);
           } catch (e) {
             if (rawText.includes('accounts.google.com') || rawText.includes('<!DOCTYPE html>')) {
-              throw new Error('GAS 權限未設為「所有人」或網址失效');
+              const err = new Error('GAS 權限未設為「所有人」或網址失效');
+              handlePotentialAuthError(action, err.message);
+              throw err;
             }
-            throw new Error(`伺服器回傳非 JSON (HTTP ${res.status})`);
+            const err = new Error(`伺服器回傳非 JSON (HTTP ${res.status})`);
+            handlePotentialAuthError(action, err.message);
+            throw err;
           }
-          if (data && data.error) throw new Error(data.error);
+          if (data && data.error) {
+            handlePotentialAuthError(action, data.error);
+            throw new Error(data.error);
+          }
           return data;
+        };
+
+        // 手動測試雲端連線與授權狀態
+        const testCloudConnection = async (fromModal = false) => {
+          isTestingCloud.value = true;
+          try {
+            const data = await callCloudApi('getTripData');
+            if (Array.isArray(data)) {
+              cloudConnected.value = true;
+              clearAuthErrorState();
+              if (fromModal) showAuthReminderModal.value = false;
+              showToast('雲端連線與授權正常！共讀取 ' + data.length + ' 筆旅程');
+            } else {
+              throw new Error('回傳資料格式不符（請檢查 GAS 部署版本）');
+            }
+          } catch (e) {
+            cloudConnected.value = false;
+            handlePotentialAuthError('getTripData', e.message || '連線失敗', true);
+            showToast('授權檢查未通過：' + (e.message || '請依提示完成部署'));
+          } finally {
+            isTestingCloud.value = false;
+          }
         };
 
         // ==================== 一鍵建立 Google Drive 雲端相簿 ====================
@@ -2973,6 +3317,7 @@
             }
 
             cloudConnected.value = syncedAny;
+            if (syncedAny && errors.length === 0) clearAuthErrorState();
 
             if (syncedAny && showFeedback) {
               showToast('已與 Google 試算表同步完成！');
@@ -2987,11 +3332,15 @@
             if (trips.value.length === 0) {
               trips.value = DEFAULT_SAMPLE_TRIPS.map(t => ({ ...t, _imgErr: false, _imgTryIdx: 0 }));
             }
+            if (plans.value.length > 0) {
+              checkUpcomingTripNotifications();
+            }
           }
         };
 
         const saveCloudUrlAndReload = () => {
           safeSetStorage('tabi_cloud_api_url', cloudApiUrl.value.trim());
+          clearAuthErrorState();
           showSettingsModal.value = false;
           reloadFromCloud(true);
         };
@@ -2999,6 +3348,7 @@
         const restoreDefaultCloudUrl = () => {
           cloudApiUrl.value = DEFAULT_CLOUD_API_URL;
           safeSetStorage('tabi_cloud_api_url', DEFAULT_CLOUD_API_URL);
+          clearAuthErrorState();
           showSettingsModal.value = false;
           reloadFromCloud(true);
         };
@@ -3642,6 +3992,10 @@
           showJItemModal, jItemForm, showJFamilyModal, jFamilyForm, showSmartImportModal,
           smartImportText, parsedImportPreview, showRateModal, showLineShareModal, lineSharePreview,
           showStatsModal, showMapModal, showSettingsModal, confirmState,
+          showAuthReminderModal, authErrorMessage, authBannerDismissed, hideAuthModalToday,
+          authReminderBannerVisible, authStatusText, isTestingCloud, testCloudConnection,
+          dismissAuthBanner, closeAuthReminderModal, toggleHideAuthToday,
+          notificationSupported, notificationPermission, requestNotificationPermission, sendTestNotification,
           newExpTitle, newExpAmount, newExpCurrency, newExpMethod, newPlanTip,
           exchangeRates, themes, currentThemeId,
           sortedTrips, availableCategories, availableYears, filteredTrips, groupedTimelineTrips,
